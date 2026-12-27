@@ -95,6 +95,8 @@ with tempfile.TemporaryDirectory() as temp:
             assert "provider.fallback" in dict(quota),quota
             assert "preview.presented" in dict(quota),quota
             assert dict(quota)["assistant.completed"]["provider"]["failures"]==1
+            assert dict(quota)["assistant.completed"]["provider"]["http_status"]==429
+            assert dict(quota)["provider.fallback"]["reason"]=="rate_limited"
             assert not c.get(base+"/api/orders",headers=h).json()["data"]["orders"]
             calls.clear()
             t=c.post(base+"/api/eval/token",json={"city":"Bengaluru","diet":"nonveg","allergens":[],"budget":1000}).json()["token"]

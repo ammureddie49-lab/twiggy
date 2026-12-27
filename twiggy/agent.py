@@ -420,8 +420,22 @@ class Genie:
             if not planning:
                 if needs_preview:await self.preview();return
                 await self.say("I reached my tool-call limit. Please review the cart or refine the request.")
-        except Exception:
+        except Exception as exc:
             self.provider["failures"]+=1
+            # Only expose a bounded diagnostic. Raw provider messages may
+            # contain private inputs, upstream details or credentials.
+            if isinstance(exc,httpx.HTTPStatusError):
+                status=exc.response.status_code
+                self.provider["http_status"]=status
+                self.provider["error_kind"]="rate_limited" if status==429 else "http_error"
+            elif isinstance(exc,httpx.TimeoutException):
+                self.provider["error_kind"]="timeout"
+            elif isinstance(exc,httpx.RequestError):
+                self.provider["error_kind"]="transport"
+            elif isinstance(exc,ValueError):
+                self.provider["error_kind"]="invalid_response"
+            else:
+                self.provider["error_kind"]="stream_or_tool_error"
             self.usage["available"]=False
             # Free inference may be exhausted. Do not duplicate a mutation,
             # and transparently identify the safe deterministic fallback.
@@ -431,8 +445,12 @@ class Genie:
             elif mutated:
                 await self.say("The AI provider is unavailable. Your cart was updated; no new order was authorized. Please review your cart.")
             else:
-                await self.emit("provider.fallback",{"mode":"deterministic","reason":"provider_unavailable"})
-                await self.say("The AI provider is temporarily unavailable; I’m using the safe rule-based ordering fallback. ")
+                reason=self.provider["error_kind"]
+                await self.emit("provider.fallback",{"mode":"deterministic","reason":reason})
+                if reason=="rate_limited":
+                    await self.say("The AI provider is rate-limited. I’m using rule-based ordering with the same safety checks. ")
+                else:
+                    await self.say("The AI provider is temporarily unavailable; I’m using the safe rule-based ordering fallback. ")
                 await self.local_run(text)
         else:
             # Never catch commerce failures as provider errors and repeat a write.
