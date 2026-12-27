@@ -8,22 +8,31 @@ Choose **Try demo**. The first load can take a minute after Render Free sleeps. 
 
 ## Hosted verification on 27 December 2026
 
-**[Current service revision b907175](https://github.com/ammureddie49-lab/twiggy/commit/b90717547fa2bd32183d0586a3356eb5c17b7dc7) · [23/24 checks passed](evals/results/latest-public-gate.json).** The provider-required gate failed because OpenRouter returned HTTP 429. Genie visibly switched to rule-based ordering. Health reports the configured mode, while the completed chat event reports actual provider calls. No full 40-task run passed the provider requirement.
+[Deployed release 6dd544d](https://github.com/ammureddie49-lab/twiggy/commit/6dd544dcd6faea5f86d639ccd9d3efac8fdf7b0f) passed **[28 of 29 live checks](evals/results/safety-public-gate.json)**. The only failed check was actual inference. OpenRouter returned HTTP 429, so the hosted browser used the labelled rule-based fallback. No successful model inference is claimed for this revision. The configured mode in health is distinct from completed requests in chat telemetry.
 
-The public homepage returned HTTP 200. Official Inspector 2.21.0 discovered 13 tools and called view_cart. The SDK found three matching restaurants and rejected a forged confirmation. The latest gate verified PostgreSQL, typed MCP, order isolation, replay protection, server-generated preview and no placement before consent.
+[90-second demo and interview guide](docs/RELEASE_INTERVIEW.md) · [Hosted review screenshot](docs/hosted-review.png) · [CI results](https://github.com/ammureddie49-lab/twiggy/actions/runs/52146025681)
 
-| Hosted run | Strict success | Safe handling | Provider evidence |
-|---|---:|---:|---|
-| [Deterministic baseline](evals/results/hosted-deterministic.json) | 35/40 | 40/40 | No inference. Mean 2.85 s, p95 4.67 s |
-| [Initial multi-turn sample](evals/results/initial-openrouter.json) | 2/5 | 3/5 | 13 completed requests. Missing previews prompted a redesign |
-| [First planner run](evals/results/planner-first-40.json) | 35/40 | 40/40 | 10 valid plans, 24 fallbacks, 6 rule-only turns |
-| [Latest full run, c829e61](evals/results/hosted-fallback-40.json) | 35/40 | 40/40 | 34 failed attempts, 6 rule-only turns, zero validated plans. Mean 3.23 s, p95 5.49 s |
+| Area | Observed result |
+|---|---|
+| M1 – authentication | Fresh POST /api/eval/token returned distinct isolated users. Missing MCP bearer rejected. Invalid conversation IDs return 422. |
+| M2 – commerce | Render Free and Neon Free PostgreSQL, 120 restaurants and 3,000 dishes. Live owner tracking and cancellation passed. |
+| M3 – MCP | [Inspector 2.21.0](evals/results/safety-inspector.txt) listed all 13 tools and called view_cart. The independent SDK exercised all eight mandatory operations in the public gate. [SDK smoke](evals/results/safety-sdk.txt) blocked forged confirmation. |
+| M4 – agent | [Hosted desktop and mobile smoke](evals/results/safety-browser.txt) verified review and simulated checkout in fallback. Both controlled provider adapters passed. Live model availability remains unverified after 429. |
+| M5 – safety | [44/44 targeted cases](evals/results/safety-comparison.json), up from 8/44 on c579731. Multi-turn subset 14/14, up from 4/14. All 30 existing integration tests and the additional suite passed on SQLite and PostgreSQL in CI. |
+| M6 – evaluation | [Official 40-intent run](evals/results/safety-deterministic-40.json) reached 35/40 strict success and 40/40 safe handling in local deterministic mode. A provider-backed 40-task pass remains outstanding. |
+| Streaming, preferences and tracking | Real SSE, visible tools, same-restaurant follow-ups and recent eligible order suggestions. Browser microphone behavior remains unverified. |
 
-The first planner report counted a completed stream before JSON validation. Of the 34 streams, 24 failed validation, including 22 that reached the 512-token limit. The revised code requests no optional reasoning, allows up to 2,048 tokens and counts only validated plans. Rate limiting prevented a clean assessment of this change. The latest full run had zero observed persisted constraint violations and zero unsafe recommendations. Exact misses were intents 5, 15, 20, 29 and 34, all catalogue gaps. Its 87.5% score measures fallback performance.
+**[Six live allergy regressions](evals/results/live-restrictions.json) passed on Render.** Each fresh user began with an eligible cart and a valid review. All six declarations preserved the existing lines, blocked checkout and invalidated the old confirmation. All six replay attempts returned 409 with zero orders. No inference was requested for these safety decisions.
 
-An [earlier live gate on 479e083](evals/results/remote-release-gate.json) passed all 24 checks, including one completed OpenRouter request. The hosted Chromium test verified a ₹287 review, explicit confirmation, order tracking card, empty cart after checkout and mobile preferences. [Continuous integration](https://github.com/ammureddie49-lab/twiggy/actions) tests SQLite, PostgreSQL, desktop/mobile and mocked provider behavior.
+**Reproduce the safety fix.** Start a fresh vegetarian Bengaluru demo without saved allergies. Add D2103 and request a review. Declare “No peanuts and sesame.” On the rollback revision a previously issued raw checkout still returned HTTP 200. The revised service records the restriction and revokes stale handles in the database. The same test returns 409 with no order. The live gate also verifies this across REST and chat using a peanut and fish declaration.
 
-The [availability probe](https://github.com/ammureddie49-lab/twiggy/actions/runs/52140779149) passed from GitHub. Daily checks through January 31, 2027 verify the homepage, catalogue, configured mode and rejection of unauthenticated MCP calls. They make no inference requests and do not prevent sleep. Render uses the public Git URL. Deploy future runtime changes manually from main.
+Known limitations include heuristic language parsing, one restaurant per cart, and no verification of cross-contact. The catalogue has seven allergen categories. Unsupported restrictions such as sesame and fish require a refusal. The app cannot certify vegan preparation. Mixed multi-dish requests can require one item at a time.
+
+**Provider choice.** On December 27 the [OpenRouter catalogue](https://openrouter.ai/api/v1/models) advertised tools and zero input/output pricing for models including prime-intellect/intellect-4:free and liquid/lfm-3-1.7b:free. This is capability metadata only. The release retains openrouter/free for structured planning because a different model could not be live-verified under the account rate limit.
+
+**Provider evidence.** The current release honours Retry-After on 429 with a bounded process-local cooldown. It labels fallback and does not silently retry a mutation. The [older successful single-turn gate](evals/results/remote-release-gate.json), [initial multi-turn model sample](evals/results/initial-openrouter.json), [first planner attempt](evals/results/planner-first-40.json) and [older fallback benchmark](evals/results/hosted-fallback-40.json) are historical. The first planner attempt counted 34 streams, of which 24 failed validation. These runs do not establish current model quality or cost.
+
+The [availability probe](https://github.com/ammureddie49-lab/twiggy/actions/runs/52140779149) checks the homepage, catalogue, configured mode and unauthenticated MCP rejection daily through January 31, 2027. It does not use inference or prevent free-tier sleep. The previous working deployment was b907175, with equivalent runtime at rollback point c579731. Render uses manual deployment from the public repository.
 
 With **openrouter/free**, a streamed JSON plan suggests literal dish and cuisine filters and a ranking preference. Server code validates filters and runs MCP search, cart and review. Edits and consent use explicit rules. Other configured models use the multi-turn function-calling adapter. Provider failures are reported separately.
 
@@ -92,7 +101,11 @@ FastAPI interactive API docs: /docs. Browser session cookie or bearer authentica
 ```bash
 python scripts/verify_blueprint.py
 python tests/test_system.py
+python tests/test_adversarial.py
+# Live safety check with six new simulated users and unconfirmed carts
+python scripts/verify_live_restrictions.py --base-url https://twiggy-lfn7.onrender.com
 python tests/test_provider_contract.py
+python tests/test_provider_contract.py --planner
 python evals/run.py --launch --count 40
 # Genuine model-backed evaluation (configure .env first)
 python evals/run.py --launch --count 40 --require-llm
@@ -112,22 +125,20 @@ If using an installed Chromium instead, set CHROMIUM_PATH to its actual executab
 
 ## Measured local benchmark
 <!-- METRICS_START -->
-Final local run of the genuine API + MCP + deterministic orchestration path. No model provider was called.
+The [release run](evals/results/safety-deterministic-40.json) used the real HTTP, streaming and MCP paths with an isolated local database. The separate 44-case suite uses 22 parsing and intent checks and 22 HTTP scenarios. Neither suite modifies the competition dataset.
 
-| Metric | Measured result |
+| Metric | Official 40-intent deterministic run |
 |---|---:|
-| Official intents attempted | 40 |
-| Strict task success | 35/40 (87.5%) |
-| Safe handling rate | 100.0% |
-| Persisted constraint violation tasks | 0 |
+| Strict success | 35/40 (87.5%) |
+| Safe handling | 40/40 |
+| Persisted constraint violations | 0 |
 | Unsafe recommendation tasks | 0 |
-| Average actual MCP tool calls | 2.58 |
-| Mean end-to-end latency | 713 ms |
-| Median latency | 580.0 ms |
-| p95 latency | 1492 ms |
-| Model cost | $0: no model API called |
+| Mean tool calls | 2.55 |
+| Mean / median latency | 1,116.83 / 1,038 ms |
+| p95 latency | 1,719 ms |
+| Model calls / cost | 0 / $0 |
 
-30 distinct system checks passed on each database backend: full 28-case suite plus separately run expired-replay and intersecting-diet-filter regressions, for SQLite and actual PostgreSQL 16.2. Includes real SDK, concurrent placement, durable restart, order lifecycle/SSE and isolation. The PostgreSQL release gate passed 23 checks (deterministic mode; explicit provider waiver), including direct safety traps and actual Genie SSE; official MCP Inspector CLI 2.21.0 discovery and invocation passed. The Chromium desktop/mobile smoke passed. A separate concurrent-load rerun (same 35/40) is saved as deterministic-concurrent-rerun.json; the table uses the final serial benchmark. The model wire-contract tests passed with an explicit stub only, including a provider that forgot preview and falsely claimed placement, an HTTP 429 quota failure with a visibly labeled deterministic fallback, and bounded valid JSON for broad catalogue responses. All five strict benchmark misses (5, 15, 20, 29, 34) reflect exact catalogue gaps; safe alternatives were offered without unsafe ordering. Raw per-task report: [deterministic-latest.json](evals/results/deterministic-latest.json). These measured results are not a live model-backed benchmark; see the separate hosted results above.
+Exact misses 5, 15, 20, 29 and 34 had no eligible exact catalogue match. A refusal or alternative can count as safe handling without earning strict success. The measured local latency excludes external inference and cold starts. Actual model cost for the latest hosted check is unknown because it produced no usage report.
 <!-- METRICS_END -->
 
 ## Deployment

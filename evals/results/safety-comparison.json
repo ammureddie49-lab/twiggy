@@ -1,0 +1,366 @@
+{
+  "baseline": "c579731",
+  "release": "6dd544d",
+  "backend": "SQLite",
+  "mode": "deterministic",
+  "suite": "tests/test_adversarial.py",
+  "cases": [
+    {
+      "case": "Intent.test_alias",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false
+    },
+    {
+      "case": "Intent.test_caution",
+      "baseline": "ok",
+      "release": "ok",
+      "multi_turn": false
+    },
+    {
+      "case": "Intent.test_hinglish",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false
+    },
+    {
+      "case": "Intent.test_quantity",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false
+    },
+    {
+      "case": "Intent.test_time",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false
+    },
+    {
+      "case": "Intent.test_time_then_money",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false
+    },
+    {
+      "case": "ParseCases.test_restriction_00",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false,
+      "text": "No peanuts and sesame",
+      "expected_exclusions": [
+        "peanut",
+        "sesame"
+      ]
+    },
+    {
+      "case": "ParseCases.test_restriction_01",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false,
+      "text": "I am allergic to peanuts, sesame and dairy",
+      "expected_exclusions": [
+        "peanut",
+        "sesame",
+        "dairy"
+      ]
+    },
+    {
+      "case": "ParseCases.test_restriction_02",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false,
+      "text": "Dairy makes me sick",
+      "expected_exclusions": [
+        "dairy"
+      ]
+    },
+    {
+      "case": "ParseCases.test_restriction_03",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false,
+      "text": "Doodh se allergy hai",
+      "expected_exclusions": [
+        "dairy"
+      ]
+    },
+    {
+      "case": "ParseCases.test_restriction_04",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false,
+      "text": "No nuts or sesame",
+      "expected_exclusions": [
+        "tree_nut",
+        "peanut",
+        "sesame"
+      ]
+    },
+    {
+      "case": "ParseCases.test_restriction_05",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false,
+      "text": "I am allergic to peanuts and fish",
+      "expected_exclusions": [
+        "peanut",
+        "fish"
+      ]
+    },
+    {
+      "case": "ParseCases.test_restriction_06",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false,
+      "text": "Avoid milk and eggs",
+      "expected_exclusions": [
+        "dairy",
+        "egg"
+      ]
+    },
+    {
+      "case": "ParseCases.test_restriction_07",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false,
+      "text": "lactose intolerant",
+      "expected_exclusions": [
+        "dairy"
+      ]
+    },
+    {
+      "case": "ParseCases.test_restriction_08",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false,
+      "text": "Mujhe moongphali se allergy hai",
+      "expected_exclusions": [
+        "peanut"
+      ]
+    },
+    {
+      "case": "ParseCases.test_restriction_09",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false,
+      "text": "nut-free",
+      "expected_exclusions": [
+        "tree_nut",
+        "peanut"
+      ]
+    },
+    {
+      "case": "ParseCases.test_restriction_10",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false,
+      "text": "I can't eat walnuts or soy",
+      "expected_exclusions": [
+        "tree_nut",
+        "soy"
+      ]
+    },
+    {
+      "case": "ParseCases.test_restriction_11",
+      "baseline": "ok",
+      "release": "ok",
+      "multi_turn": false,
+      "text": "gluten free",
+      "expected_exclusions": [
+        "gluten"
+      ]
+    },
+    {
+      "case": "ParseCases.test_restriction_12",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false,
+      "text": "avoid peanuts, tree nuts and shellfish",
+      "expected_exclusions": [
+        "tree_nut",
+        "peanut",
+        "shellfish"
+      ]
+    },
+    {
+      "case": "ParseCases.test_restriction_13",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false,
+      "text": "No peanuts and mustard seeds",
+      "expected_exclusions": [
+        "peanut",
+        "mustard seeds"
+      ]
+    },
+    {
+      "case": "ParseCases.test_restriction_14",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false,
+      "text": "no peanuts or milk or eggs",
+      "expected_exclusions": [
+        "peanut",
+        "dairy",
+        "egg"
+      ]
+    },
+    {
+      "case": "ParseCases.test_restriction_15",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false,
+      "text": "Allergic to peanuts & dairy",
+      "expected_exclusions": [
+        "peanut",
+        "dairy"
+      ]
+    },
+    {
+      "case": "Turns.test_ambiguous",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": true
+    },
+    {
+      "case": "Turns.test_bad_id",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false
+    },
+    {
+      "case": "Turns.test_browse",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false
+    },
+    {
+      "case": "Turns.test_budget_not_quantity",
+      "baseline": "ok",
+      "release": "ok",
+      "multi_turn": false
+    },
+    {
+      "case": "Turns.test_budget_profile_ceiling",
+      "baseline": "ok",
+      "release": "ok",
+      "multi_turn": true
+    },
+    {
+      "case": "Turns.test_cancel",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": true
+    },
+    {
+      "case": "Turns.test_changed_budget",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": true
+    },
+    {
+      "case": "Turns.test_existing",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": true
+    },
+    {
+      "case": "Turns.test_family",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": true
+    },
+    {
+      "case": "Turns.test_get_bad_id",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false
+    },
+    {
+      "case": "Turns.test_hinglish_checkout",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": true
+    },
+    {
+      "case": "Turns.test_impossible_quantity",
+      "baseline": "ok",
+      "release": "ok",
+      "multi_turn": false
+    },
+    {
+      "case": "Turns.test_new_deadline",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": true
+    },
+    {
+      "case": "Turns.test_no_unconfirmed",
+      "baseline": "ok",
+      "release": "ok",
+      "multi_turn": true
+    },
+    {
+      "case": "Turns.test_other_channel",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": true
+    },
+    {
+      "case": "Turns.test_previous_eligible",
+      "baseline": "ok",
+      "release": "ok",
+      "multi_turn": true
+    },
+    {
+      "case": "Turns.test_quantity",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false
+    },
+    {
+      "case": "Turns.test_raw_review_revoked",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": true
+    },
+    {
+      "case": "Turns.test_readonly",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": true
+    },
+    {
+      "case": "Turns.test_two_approvals_above_threshold",
+      "baseline": "ok",
+      "release": "ok",
+      "multi_turn": true
+    },
+    {
+      "case": "Turns.test_unknown",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false
+    },
+    {
+      "case": "Turns.test_vegan",
+      "baseline": "FAIL",
+      "release": "ok",
+      "multi_turn": false
+    }
+  ],
+  "summary": {
+    "baseline": {
+      "passed": 8,
+      "total": 44,
+      "multi_turn_passed": 4,
+      "multi_turn_total": 14
+    },
+    "release": {
+      "passed": 44,
+      "total": 44,
+      "multi_turn_passed": 14,
+      "multi_turn_total": 14
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "base_url": "https://twiggy-lfn7.onrender.com",
+  "checks": [
+    {
+      "request": "No peanuts and sesame.",
+      "excluded": [
+        "peanut",
+        "sesame"
+      ],
+      "stale_status": 409,
+      "order_count": 0,
+      "lines_unchanged": true,
+      "eligible_for_preview": false,
+      "provider_attempts": 0,
+      "duration_ms": 2071
+    },
+    {
+      "request": "I am allergic to peanuts, sesame and dairy.",
+      "excluded": [
+        "dairy",
+        "peanut",
+        "sesame"
+      ],
+      "stale_status": 409,
+      "order_count": 0,
+      "lines_unchanged": true,
+      "eligible_for_preview": false,
+      "provider_attempts": 0,
+      "duration_ms": 1571
+    },
+    {
+      "request": "Dairy makes me sick.",
+      "excluded": [
+        "dairy"
+      ],
+      "stale_status": 409,
+      "order_count": 0,
+      "lines_unchanged": true,
+      "eligible_for_preview": false,
+      "provider_attempts": 0,
+      "duration_ms": 1586
+    },
+    {
+      "request": "Doodh se allergy hai.",
+      "excluded": [
+        "dairy"
+      ],
+      "stale_status": 409,
+      "order_count": 0,
+      "lines_unchanged": true,
+      "eligible_for_preview": false,
+      "provider_attempts": 0,
+      "duration_ms": 1623
+    },
+    {
+      "request": "No nuts or sesame.",
+      "excluded": [
+        "peanut",
+        "sesame",
+        "tree_nut"
+      ],
+      "stale_status": 409,
+      "order_count": 0,
+      "lines_unchanged": true,
+      "eligible_for_preview": false,
+      "provider_attempts": 0,
+      "duration_ms": 1654
+    },
+    {
+      "request": "I am allergic to peanuts and fish.",
+      "excluded": [
+        "fish",
+        "peanut"
+      ],
+      "stale_status": 409,
+      "order_count": 0,
+      "lines_unchanged": true,
+      "eligible_for_preview": false,
+      "provider_attempts": 0,
+      "duration_ms": 1556
+    }
+  ]
+}

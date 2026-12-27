@@ -1,0 +1,1 @@
+Official MCP Inspector 2.21.0 PASS: 13 tools and authenticated isolated view_cart.

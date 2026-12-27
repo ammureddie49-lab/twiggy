@@ -1,0 +1,5 @@
+Protocol: 2025-11-25
+Tools: search_restaurants, get_menu, add_to_cart, view_cart, preview_order, place_order, track_order, cancel_order, update_cart_item, remove_from_cart, replace_cart_item, list_orders, approve_budget_override
+Matching restaurants: 3
+Forged confirmation blocked: CONFIRMATION_REQUIRED
+Remote MCP smoke PASS (no order placed).

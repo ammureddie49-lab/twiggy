@@ -1,5 +1,7 @@
 # Twiggy Genie demo and interview notes
 
+See the [release demo, submission description and safety interview questions](RELEASE_INTERVIEW.md) for the December 27 deployment.
+
 ## A 90-second demo
 
 Choose **Try demo**, Bengaluru, vegetarian, peanuts excluded, ₹500. Ask “Find a spicy vegetarian meal under ₹300 in 30 minutes, no peanuts.” Open the tool trace. Compare the dish, fee, total and ETA against the request. If no match exists, explain which constraint binds. Never promise a specific dish before search.

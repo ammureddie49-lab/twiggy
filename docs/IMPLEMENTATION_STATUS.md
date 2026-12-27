@@ -1,5 +1,7 @@
 # Implementation status and release boundaries
 
+See the [current safety release](../README.md#hosted-verification-on-27-december-2026) for the final 44-case comparison, CI and public gate results. The initial build notes below are historical.
+
 This is a runnable local software release, not just a design package. The original requirements and task specs remain as the baseline; see ARCHITECTURE.md for the actual architecture. Do not mark every pre-build task complete merely because source exists.
 
 | Area | Actual state |
@@ -24,7 +26,7 @@ This is a runnable local software release, not just a design package. The origin
 1. Early external SDK boundary test failed when budget ₹0.29 was returned. The generic JSON Schema validator treated binary floating-point 0.29 as not exactly divisible by 0.01. Server-side Decimal validation was already correct but SDK client rejected valid structured output. Removed float multipleOf from published INR money schemas while retaining domain-enforced exact paise validation; reran actual SDK boundary test, including ₹2,000 (ordinary review) and ₹2,000.01 (extra high-value approval). It passed.
 2. Intent 5 asks for 10 Paneer Biryani in Pune, not present in actual dataset. Instead of fabricating exact success, Genie refuses and offers valid alternative choices. Improved alternate selection to retain requested quantity 10 rather than silently add one; regression checks exact proposed quantity and unchanged active cart while awaiting budget approval. The original intent remains a strict benchmark miss because exact item is absent.
 3. Initial browser smoke attempt failed due to the missing Chromium executable. A later real headless Chromium 152 installation enabled a passing desktop/mobile Playwright smoke, including cart review, explicit confirmation, simulated order, cart reset and preferences; microphone/speaker behavior still requires manual testing.
-4. No real model credential was available in this workspace. Provider wire contract test checks actual streamed function call transport using a deliberate local stub; genuine model quality/cost/latency are unverified. The evaluator script refuses to run with --require-llm unless model mode is configured.
+4. At initial build time no real model credential was available in this workspace. Provider wire contract test checks actual streamed function call transport using a deliberate local stub; genuine model quality/cost/latency are unverified. The evaluator script refuses to run with --require-llm unless model mode is configured.
 
 ## Next release gates
 - Configure actual model provider locally, run all 40 with --require-llm, examine failures and fix honestly.

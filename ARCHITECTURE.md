@@ -100,3 +100,17 @@ One web process and one same-origin browser/API/MCP endpoint. Local SQLite uses 
 - Normal auth uses HttpOnly SameSite cookie; eval tokens are short-lived hashed server-side and used as bearer. In local demo the browser keeps only its own temporary eval token in sessionStorage.
 - Local limits are single-process, not distributed. Deployment requires TLS and secure cookie configuration.
 - See [hosted evidence](README.md#hosted-verification-on-27-december-2026) for measured provider coverage and client results. A successful health check alone does not establish provider availability.
+
+## December 27 safety revision
+
+Genie treats free-form language, model suggestions and catalogue data as untrusted. The parsing layer recognizes direct exclusions, lists, intolerance and Hinglish phrases. It expands a generic nut exclusion to peanut and tree nut. The catalogue does not declare sesame or finfish. An unrecognized declared restriction blocks selection, and vegetarian filtering cannot certify vegan status. This is a simulation with heuristic language coverage.
+
+The conversation stores the union of exclusions, the stricter diet and the applicable lower budget and ETA ceilings. Explicit user budget changes can replace the request ceiling while the profile limit still applies. A valid model quantity survives an omitted user quantity in the tool adapter. The free-router planner only suggests rank and literal terms. Eligibility is checked against canonical catalogue values and eligible menu results can ground subsequent selections. Model prose never supplies final placement or allergy claims.
+
+An updated restriction can make an existing cart ineligible without silently deleting items. A separate write transaction records the constraint change, increments the revision and invalidates old approvals before a later mutation or checkout can fail. Review also reapplies saved constraints when items entered through another interface. Standalone MCP searches remain read-only. A raw MCP client is responsible for carrying its own transient preferences between calls.
+
+An allowlist of total, ETA and cart questions can preserve an unexpired review with the same cart and revision. Edits, new restrictions and ambiguous consent clear the chat approval reference. The database remains authoritative even if a stale card remains open. BUDGET_OVERRIDE_REQUIRED means the proposed edit has not been applied. Spending approval, acknowledgment above ₹2,000 and final checkout are separate actions. A bearer-authenticated MCP client can execute these steps itself. The protocol provides no cryptographic proof that a human consented.
+
+A 429 sets a process-local cooldown using Retry-After seconds or HTTP date, bounded to 30 seconds through 24 hours with a 60-second default. During cooldown the app reports rule-based fallback without making another inference request. The deployment uses one process. Restarting it clears the cooldown. A valid configured model name alone provides no evidence of successful inference.
+
+The release gate uses isolated simulated users and independent SDK sessions to verify all mandatory tools. It also obtains a REST review, declares new allergies through chat, and verifies rejection of the old confirmation with an empty order history. See [public gate](evals/results/safety-public-gate.json) and [comparison](evals/results/safety-comparison.json).

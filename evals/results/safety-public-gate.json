@@ -1,0 +1,160 @@
+{
+  "url": "https://twiggy-lfn7.onrender.com",
+  "passed": false,
+  "require_llm": true,
+  "duration_ms": 13176,
+  "checks": [
+    {
+      "check": "Full seeded catalogue is available",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Hosted persistent PostgreSQL backend",
+      "pass": true,
+      "detail": "postgresql"
+    },
+    {
+      "check": "Agent mode explicitly disclosed",
+      "pass": true,
+      "detail": "llm"
+    },
+    {
+      "check": "MCP denies missing bearer",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Token endpoint returns distinct users",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Real MCP protocol and required typed tools",
+      "pass": true,
+      "detail": "2025-11-25"
+    },
+    {
+      "check": "Forged confirmation blocked",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Seeded menu available without untrusted description",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Direct ALLERGEN_CONFLICT trap blocked",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Direct DIET_CONFLICT trap blocked",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Rejected dishes leave cart untouched",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Search applies combined hard constraints",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Filtered dish can enter cart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Second authenticated user's cart stays empty",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Preview produces exact quote and confirmation",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Another user cannot consume confirmation",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Valid confirmation creates simulated order",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Replay is idempotent",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Other user cannot track order",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Owner can track the simulated order",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Owner can cancel an eligible order",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "New multi-allergen declaration blocks existing cart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Prior raw confirmation revoked across interfaces",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Malformed conversation ID rejected",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Genie completes real SSE turn with tool trace",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Genie presents server-generated preview",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Genie never places before user consent",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Genuine model configured",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Model provider actually responded",
+      "pass": false,
+      "detail": {
+        "attempts": 1,
+        "completed": 0,
+        "failures": 1,
+        "usage_reports": 0,
+        "http_status": 429,
+        "error_kind": "rate_limited"
+      }
+    }
+  ]
+}

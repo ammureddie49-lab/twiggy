@@ -68,3 +68,9 @@ No result is valid discovery. Refusal if exact item absent or unsafe is truthful
 ## REST parity
 
 The backend routes from requirements.md invoke the same use cases, use scoped auth, validated DTOs, consistent domain error codes and HTTP status mapping. /api/chat streams agent events; /api/orders/:id/events streams owner-only status. Genie calls real MCP for all agent commerce actions. No endpoint bypasses approval or domain rules.
+
+## Authority and approval limits
+
+BUDGET_OVERRIDE_REQUIRED leaves the current cart unchanged. Present the exact proposal and request approval before using approve_budget_override. A total above ₹2,000 requires a separate high-value acknowledgment before final review. Only a valid final confirmation may be submitted for placement. A bearer-authenticated client can perform each protocol action programmatically. These tokens do not prove that a human saw or approved the quote. Clients must obtain consent themselves.
+
+Standalone search and menu calls are read-only. Pass transient constraints to subsequent calls. The Genie conversation additionally retains restrictions and invalidates incompatible existing reviews.
