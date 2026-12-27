@@ -1,0 +1,54 @@
+name: Verify live Twiggy deployment
+on:
+  workflow_dispatch:
+    inputs:
+      live_url:
+        description: 'Actual public Render HTTPS root URL (not /mcp)'
+        required: true
+        type: string
+      live_sample:
+        description: 'Also run 5 real model-backed sample intents (uses free API quota)'
+        required: false
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  public-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LIVE_URL: ${{ inputs.live_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install -r requirements.txt
+      - name: Real public PostgreSQL, guardrails, Genie and provider
+        run: |
+          mkdir -p evals/results
+          python scripts/release_gate.py --base-url "$LIVE_URL" --require-postgres --require-llm --output evals/results/remote-release-gate.json
+      - name: Independent SDK MCP connection
+        if: always()
+        run: python scripts/mcp_smoke.py --base-url "$LIVE_URL"
+      - name: Official MCP Inspector connection
+        if: always()
+        run: python scripts/inspector_smoke.py --base-url "$LIVE_URL"
+      - name: Optional five-intent live model sample
+        if: inputs.live_sample
+        env:
+          LLM_INPUT_PRICE_PER_MILLION: '0'
+          LLM_OUTPUT_PRICE_PER_MILLION: '0'
+        run: python evals/run.py --base-url "$LIVE_URL" --ids 1 2 3 7 9 --require-llm --output evals/results/remote-live-sample.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: remote-release-evidence
+          path: |
+            evals/results/remote-release-gate.json
+            evals/results/remote-live-sample.json
+          if-no-files-found: warn

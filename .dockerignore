@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+.venv
+state
+*.sqlite3*
+**/__pycache__
+test-results
+evals/results

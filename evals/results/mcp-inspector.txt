@@ -1,0 +1,3 @@
+Official MCP Inspector version 2.21.0
+PASS actual Inspector discovered 13 tools: search_restaurants, get_menu, add_to_cart, view_cart, preview_order, place_order, track_order, cancel_order, update_cart_item, remove_from_cart, replace_cart_item, list_orders, approve_budget_override
+PASS actual Inspector called view_cart with isolated fresh bearer.

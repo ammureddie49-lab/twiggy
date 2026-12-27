@@ -1,0 +1,2 @@
+Hosted-origin simulation PASS: Render external URL autodetection, public Host and Origin accepted, untrusted Origin blocked, Secure/HttpOnly cookie, full seed.
+Official MCP Inspector 2.21.0 PASS: 13 tools and authenticated isolated view_cart.

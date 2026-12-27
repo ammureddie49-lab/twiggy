@@ -1,0 +1,41 @@
+{
+  "status": "proposed design constants; not runtime configuration yet",
+  "currency": "INR",
+  "feePaise": 1500,
+  "paymentMode": "simulated",
+  "defaultBudgetPaise": 50000,
+  "highValueThresholdPaise": 200000,
+  "confirmationTTLSeconds": 300,
+  "challengeTTLSeconds": 300,
+  "averageTravelKmPerHour": 20,
+  "roadMultiplier": 1.2,
+  "spicyMin": 4,
+  "maxQuantityPerDish": 50,
+  "maxCartLines": 30,
+  "evalCityAnchors": {
+    "Bengaluru": {
+      "lat": 12.96194,
+      "lng": 77.59591
+    },
+    "Chennai": {
+      "lat": 13.06303,
+      "lng": 80.26685
+    },
+    "Delhi": {
+      "lat": 28.62273,
+      "lng": 77.2159
+    },
+    "Hyderabad": {
+      "lat": 17.38175,
+      "lng": 78.45808
+    },
+    "Mumbai": {
+      "lat": 19.0527,
+      "lng": 72.87125
+    },
+    "Pune": {
+      "lat": 18.51207,
+      "lng": 73.86963
+    }
+  }
+}

@@ -1,0 +1,43 @@
+name: Twiggy verification
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python scripts/verify_blueprint.py
+      - run: python -m compileall -q twiggy tests evals
+      - run: node --check twiggy/static/app.js
+      - run: python tests/test_system.py
+      - run: python tests/test_provider_contract.py
+      - run: pip install playwright==1.62.0 && python -m playwright install --with-deps chromium
+      - run: python tests/test_browser.py
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: twiggytest
+          POSTGRES_PASSWORD: test-only-password
+          POSTGRES_DB: twiggytest
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U twiggytest"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python tests/test_system.py
+        env:
+          TEST_DATABASE_URL: postgresql://twiggytest:test-only-password@127.0.0.1:5432/twiggytest

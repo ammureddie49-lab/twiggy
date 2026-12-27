@@ -1,0 +1,8 @@
+test_03b_overlapping_diet_filters_intersect (__main__.System.test_03b_overlapping_diet_filters_intersect) ... /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py:105: DeprecationWarning: Use `streamable_http_client` instead.
+  self.gen = func(*args, **kwds)
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 4.181s
+
+OK

@@ -1,0 +1,3 @@
+Provider large-result PASS: broad catalogue data remains bounded valid JSON, preview still required.
+Provider quota-fallback PASS: explicit deterministic fallback, canonical review, no unauthorized placement.
+Provider wire-contract PASS (stub only): streamed calls, usage and telemetry, explicit consent, plus auto-preview and suppression of a model's premature placement claim.

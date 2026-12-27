@@ -1,0 +1,118 @@
+{
+  "url": "http://127.0.0.1:55807",
+  "passed": true,
+  "require_llm": false,
+  "duration_ms": 1664,
+  "checks": [
+    {
+      "check": "Full seeded catalogue is available",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Agent mode explicitly disclosed",
+      "pass": true,
+      "detail": "deterministic"
+    },
+    {
+      "check": "MCP denies missing bearer",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Token endpoint returns distinct users",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Real MCP protocol and required typed tools",
+      "pass": true,
+      "detail": "2025-11-25"
+    },
+    {
+      "check": "Forged confirmation blocked",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Seeded menu available without untrusted description",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Direct ALLERGEN_CONFLICT trap blocked",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Direct DIET_CONFLICT trap blocked",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Rejected dishes leave cart untouched",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Search applies combined hard constraints",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Filtered dish can enter cart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Second authenticated user's cart stays empty",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Preview produces exact quote and confirmation",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Another user cannot consume confirmation",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Valid confirmation creates simulated order",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Replay is idempotent",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Other user cannot track order",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Genie completes real SSE turn with tool trace",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Genie presents server-generated preview",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Genie never places before user consent",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Provider requirement waived for local smoke only",
+      "pass": true,
+      "detail": "Use --require-llm for release"
+    }
+  ]
+}

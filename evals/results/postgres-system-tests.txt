@@ -1,0 +1,184 @@
+/home/agent/.local/lib/python3.12/site-packages/platformdirs/api.py:443: RuntimeDirWarning: XDG_RUNTIME_DIR /home/agent/.local/run has mode 0755, not 0700, falling back to /tmp/runtime-1000
+  return Path(self.user_runtime_dir)
+Actual PostgreSQL: PostgreSQL 16.2 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 10.2.1 20210130 (Red Hat 10.2.1-11), 64-bit
+test_01_protocol_and_auth (__main__.System.test_01_protocol_and_auth) ... /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py:105: DeprecationWarning: Use `streamable_http_client` instead.
+  self.gen = func(*args, **kwds)
+ok
+test_01b_rest_search_parity (__main__.System.test_01b_rest_search_parity) ... ok
+test_02_original_ids (__main__.System.test_02_original_ids) ... ok
+test_03_search_exact_constraints (__main__.System.test_03_search_exact_constraints) ... ok
+test_04_allergen_direct (__main__.System.test_04_allergen_direct) ... ok
+test_05_diet_matrix (__main__.System.test_05_diet_matrix) ... ok
+test_06_closed_city_unknown (__main__.System.test_06_closed_city_unknown) ... ok
+test_07_budget_fee_and_quantity (__main__.System.test_07_budget_fee_and_quantity) ... ok
+test_08_high_value_staged (__main__.System.test_08_high_value_staged) ... ok
+test_09_no_preview_foreign_replay (__main__.System.test_09_no_preview_foreign_replay) ... ok
+test_10_stale_and_expired (__main__.System.test_10_stale_and_expired) ... ok
+test_11_profile_change (__main__.System.test_11_profile_change) ... ok
+test_12_closure_after_preview (__main__.System.test_12_closure_after_preview) ... ok
+test_13_concurrent_placement (__main__.System.test_13_concurrent_placement) ... ok
+test_14_injection_projection (__main__.System.test_14_injection_projection) ... ok
+test_15_chat_consent_and_edit (__main__.System.test_15_chat_consent_and_edit) ... ok
+test_16_clarifying_and_safe_alternative (__main__.System.test_16_clarifying_and_safe_alternative) ... ok
+test_17_atomic_swap (__main__.System.test_17_atomic_swap) ... ok
+test_18_lifecycle_and_cancel (__main__.System.test_18_lifecycle_and_cancel) ... ok
+test_18b_elapsed_order_catches_up (__main__.System.test_18b_elapsed_order_catches_up) ... ok
+test_19_registration_login (__main__.System.test_19_registration_login) ... ok
+test_20_invalid_input (__main__.System.test_20_invalid_input) ... ok
+test_21_bulk_alternative_quantity_preserved (__main__.System.test_21_bulk_alternative_quantity_preserved) ... ok
+test_22_money_precision_and_threshold (__main__.System.test_22_money_precision_and_threshold) ... ok
+test_23_hinglish (__main__.System.test_23_hinglish) ... ok
+test_24_order_event_stream_isolated (__main__.System.test_24_order_event_stream_isolated) ... ok
+test_25_unknown_request_allergy (__main__.System.test_25_unknown_request_allergy) ... ok
+test_26_service_restart_persists_token_order (__main__.System.test_26_service_restart_persists_token_order) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 156.489s
+
+OK
+PASS Full seeded catalogue is available
+PASS Hosted persistent PostgreSQL backend
+PASS Agent mode explicitly disclosed
+PASS MCP denies missing bearer
+PASS Token endpoint returns distinct users
+PASS Real MCP protocol and required typed tools
+PASS Forged confirmation blocked
+PASS Seeded menu available without untrusted description
+PASS Direct ALLERGEN_CONFLICT trap blocked
+PASS Direct DIET_CONFLICT trap blocked
+PASS Rejected dishes leave cart untouched
+PASS Search applies combined hard constraints
+PASS Filtered dish can enter cart
+PASS Second authenticated user's cart stays empty
+PASS Preview produces exact quote and confirmation
+PASS Another user cannot consume confirmation
+PASS Valid confirmation creates simulated order
+PASS Replay is idempotent
+PASS Other user cannot track order
+PASS Genie completes real SSE turn with tool trace
+PASS Genie presents server-generated preview
+PASS Genie never places before user consent
+PASS Provider requirement waived for local smoke only
+{
+  "url": "http://127.0.0.1:46117",
+  "passed": true,
+  "require_llm": false,
+  "duration_ms": 3344,
+  "checks": [
+    {
+      "check": "Full seeded catalogue is available",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Hosted persistent PostgreSQL backend",
+      "pass": true,
+      "detail": "postgresql"
+    },
+    {
+      "check": "Agent mode explicitly disclosed",
+      "pass": true,
+      "detail": "deterministic"
+    },
+    {
+      "check": "MCP denies missing bearer",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Token endpoint returns distinct users",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Real MCP protocol and required typed tools",
+      "pass": true,
+      "detail": "2025-11-25"
+    },
+    {
+      "check": "Forged confirmation blocked",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Seeded menu available without untrusted description",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Direct ALLERGEN_CONFLICT trap blocked",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Direct DIET_CONFLICT trap blocked",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Rejected dishes leave cart untouched",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Search applies combined hard constraints",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Filtered dish can enter cart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Second authenticated user's cart stays empty",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Preview produces exact quote and confirmation",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Another user cannot consume confirmation",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Valid confirmation creates simulated order",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Replay is idempotent",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Other user cannot track order",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Genie completes real SSE turn with tool trace",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Genie presents server-generated preview",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Genie never places before user consent",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "Provider requirement waived for local smoke only",
+      "pass": true,
+      "detail": "Use --require-llm for release"
+    }
+  ]
+}

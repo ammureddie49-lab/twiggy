@@ -1,0 +1,35 @@
+test_01_protocol_and_auth (__main__.System.test_01_protocol_and_auth) ... /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py:105: DeprecationWarning: Use `streamable_http_client` instead.
+  self.gen = func(*args, **kwds)
+ok
+test_01b_rest_search_parity (__main__.System.test_01b_rest_search_parity) ... ok
+test_02_original_ids (__main__.System.test_02_original_ids) ... ok
+test_03_search_exact_constraints (__main__.System.test_03_search_exact_constraints) ... ok
+test_04_allergen_direct (__main__.System.test_04_allergen_direct) ... ok
+test_05_diet_matrix (__main__.System.test_05_diet_matrix) ... ok
+test_06_closed_city_unknown (__main__.System.test_06_closed_city_unknown) ... ok
+test_07_budget_fee_and_quantity (__main__.System.test_07_budget_fee_and_quantity) ... ok
+test_08_high_value_staged (__main__.System.test_08_high_value_staged) ... ok
+test_09_no_preview_foreign_replay (__main__.System.test_09_no_preview_foreign_replay) ... ok
+test_10_stale_and_expired (__main__.System.test_10_stale_and_expired) ... ok
+test_11_profile_change (__main__.System.test_11_profile_change) ... ok
+test_12_closure_after_preview (__main__.System.test_12_closure_after_preview) ... ok
+test_13_concurrent_placement (__main__.System.test_13_concurrent_placement) ... ok
+test_14_injection_projection (__main__.System.test_14_injection_projection) ... ok
+test_15_chat_consent_and_edit (__main__.System.test_15_chat_consent_and_edit) ... ok
+test_16_clarifying_and_safe_alternative (__main__.System.test_16_clarifying_and_safe_alternative) ... ok
+test_17_atomic_swap (__main__.System.test_17_atomic_swap) ... ok
+test_18_lifecycle_and_cancel (__main__.System.test_18_lifecycle_and_cancel) ... ok
+test_18b_elapsed_order_catches_up (__main__.System.test_18b_elapsed_order_catches_up) ... ok
+test_19_registration_login (__main__.System.test_19_registration_login) ... ok
+test_20_invalid_input (__main__.System.test_20_invalid_input) ... ok
+test_21_bulk_alternative_quantity_preserved (__main__.System.test_21_bulk_alternative_quantity_preserved) ... ok
+test_22_money_precision_and_threshold (__main__.System.test_22_money_precision_and_threshold) ... ok
+test_23_hinglish (__main__.System.test_23_hinglish) ... ok
+test_24_order_event_stream_isolated (__main__.System.test_24_order_event_stream_isolated) ... ok
+test_25_unknown_request_allergy (__main__.System.test_25_unknown_request_allergy) ... ok
+test_26_service_restart_persists_token_order (__main__.System.test_26_service_restart_persists_token_order) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 127.612s
+
+OK

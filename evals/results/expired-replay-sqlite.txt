@@ -1,0 +1,8 @@
+test_10b_expired_replay_rejected (__main__.System.test_10b_expired_replay_rejected) ... /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py:105: DeprecationWarning: Use `streamable_http_client` instead.
+  self.gen = func(*args, **kwds)
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.617s
+
+OK

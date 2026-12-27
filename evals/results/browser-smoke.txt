@@ -1,0 +1,1 @@
+Browser smoke PASS: demo onboarding, real chat preview, confirmation, order card, cart reset, mobile cart and preference modal; no page errors.

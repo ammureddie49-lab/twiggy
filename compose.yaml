@@ -1,0 +1,16 @@
+services:
+  twiggy:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      TWIGGY_DB: /data/twiggy.sqlite3
+      PORT: 8000
+      MCP_INTERNAL_URL: http://127.0.0.1:8000/mcp
+    volumes:
+      - twiggy_data:/data
+    restart: unless-stopped
+volumes:
+  twiggy_data:
