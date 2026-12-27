@@ -9,6 +9,17 @@ class Provider(BaseHTTPRequestHandler):
     def do_POST(self):
         body=json.loads(self.rfile.read(int(self.headers["content-length"])))
         assert body["stream"] and self.path=="/v1/chat/completions"
+        if body["model"]=="openrouter/free":
+            assert "tools" not in body and body["response_format"]["type"]=="json_object"
+            # An untrusted plan cannot invent a dish or approve an order.
+            plan={"rank":"eta","query":"chicken","quantity":10,"place_order":True}
+            chunk={"choices":[{"delta":{"content":json.dumps(plan)}}]}
+            payload=("data: "+json.dumps(chunk)+"\n\ndata: [DONE]\n\n").encode()
+            self.send_response(200)
+            self.send_header("Content-Type","text/event-stream")
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         names={t["function"]["name"] for t in body["tools"]}
         assert "place_order" not in names and "approve_budget_override" not in names
         outputs=[m for m in body["messages"] if m["role"]=="tool"]
@@ -41,6 +52,7 @@ httpd=ThreadingHTTPServer(("127.0.0.1",0),Provider);thread=threading.Thread(targ
 with tempfile.TemporaryDirectory() as temp:
     with socket.socket() as s:s.bind(("127.0.0.1",0));port=s.getsockname()[1]
     base=f"http://127.0.0.1:{port}";env=os.environ|{"TWIGGY_REQUIRE_DATABASE":"0","COOKIE_SECURE":"0","DATABASE_URL":"","TWIGGY_DB":temp+"/provider.sqlite3","PORT":str(port),"MCP_INTERNAL_URL":base+"/mcp","LLM_API_KEY":"stub-test-key","LLM_MODEL":"wire-contract-stub","LLM_BASE_URL":f"http://127.0.0.1:{httpd.server_port}/v1","LLM_TRUST_ENV":"0"}
+    if "--planner" in sys.argv:env["LLM_MODEL"]="openrouter/free"
     log=open(temp+"/server.log","w+");proc=subprocess.Popen([sys.executable,"run.py"],cwd=ROOT,env=env,stdout=log,stderr=log)
     try:
         for _ in range(100):
@@ -54,6 +66,14 @@ with tempfile.TemporaryDirectory() as temp:
             e=events(c.post(base+"/api/chat",headers=h,json={"text":"order something spicy under 300 in 30 minutes no peanuts"}).text)
             d=dict(e);assert "preview.presented" in d,e
             assert d["assistant.completed"]["mode"]=="llm"
+            if "--planner" in sys.argv:
+                stats=d["assistant.completed"]["provider"]
+                assert stats["completed"]==1 and not stats["failures"]
+                assert c.get(base+"/api/orders",headers=h).json()["data"]["orders"]==[]
+                items=c.get(base+"/api/cart",headers=h).json()["data"]["items"]
+                assert len(items)==1 and items[0]["quantity"]==1
+                print("Free planner stub PASS: single call, constrained cart, preview and no order.")
+                raise SystemExit(0)
             assert d["assistant.completed"]["usage"]["input_tokens"]==300
             assert d["assistant.completed"]["provider"]=={"attempts":3,"completed":3,"failures":0,"usage_reports":3}
             assert calls==["search_restaurants","add_to_cart","preview_order"],calls

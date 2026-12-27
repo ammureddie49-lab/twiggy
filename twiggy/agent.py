@@ -218,8 +218,15 @@ class Genie:
         out=[(x["restaurant"],d) for x in res["data"]["restaurants"] for d in x["matching_dishes"]]
         out.sort(key=lambda x:(-x[1]["rating"],x[1]["eta_minutes"],x[1]["estimated_total"],x[1]["id"]))
         return out
-    async def local_run(self,text):
+    async def local_run(self,text,plan=None):
         it=parse(text);t=it["text"];co=it["constraints"];qty=it["quantity"];self.state["constraints"]=merge_preferences(self.state.get("constraints",{}),co)
+        # A provider may narrow a search with literal catalogue terms, never
+        # replace a parsed restriction, change quantity or authorize checkout.
+        plan=plan or {}
+        for field,values in (("query",BASE_NAMES),("cuisine",CUISINES)):
+            term=plan.get(field)
+            if isinstance(term,str) and term and not it[field] and norm(term) in t:
+                it[field]=next((v for v in values if norm(v)==norm(term)),None)
         co=self.state["constraints"]
         unknown=set(co.get("exclude_allergens",[]))-set(ALIASES.values())
         if unknown:
@@ -287,6 +294,8 @@ class Genie:
             if alternatives:await self.show_candidates(alternatives)
             await self.say("I couldn't find an exact option that satisfies your request and saved restrictions. I won't add an unsafe or unrelated dish. "+((f"Here are eligible alternatives. If you select one, I’ll keep your requested quantity of {qty} and ask about any higher budget." if qty>1 else "Here are eligible alternatives, if you'd like to choose one.") if alternatives else "Would you like to change a food preference or budget? Your dietary and allergy restrictions will remain protected."))
             return
+        if plan.get("rank")=="price":choices.sort(key=lambda x:x[1]["estimated_total"])
+        if plan.get("rank")=="eta":choices.sort(key=lambda x:x[1]["eta_minutes"])
         if "light" in t or "healthy" in t:choices.sort(key=lambda x:(0 if x[0]["cuisine"]=="Healthy" or any(w in norm(x[1]["name"]) for w in ("salad","idli","khichdi")) else 1,x[1]["spice_level"],x[1]["eta_minutes"]))
         await self.show_candidates(choices)
         if re.search(r"\b(find|show|suggest|recommend|browse)\b",t) and not re.search(r"\b(order|add|get me|want)\b",t):
@@ -299,6 +308,8 @@ class Genie:
         it=parse(text);co=it["constraints"];ctx=merge_preferences(self.state.get("constraints",{}),co);self.state["constraints"]=ctx
         p=public_profile(self.user);p={k:p[k] for k in ("city","diet","allergens","budget")}
         if norm(text) in ("something nice","something good","food","hungry","hi","hello","hey"):
+            await self.local_run(text);return
+        if LLM_MODEL=="openrouter/free" and re.search(r"\b(make it|quantity|swap|replace|less spicy|remove|clear cart|keep just|reorder|last order|usual|checkout|review cart)\b",it["text"]):
             await self.local_run(text);return
         discovery_only=bool(re.search(r"\b(find|show|suggest|recommend|browse)\b",it["text"])) and not bool(re.search(r"\b(order|add|get me|want|choose|swap|replace)\b",it["text"]))
         allowed=[n for n in TOOLS if n not in ("place_order","approve_budget_override","cancel_order") and (not discovery_only or TOOLS[n]["annotations"]["readOnlyHint"])]
@@ -314,11 +325,20 @@ class Genie:
             await self.local_run(text);return
         self.state["last_requested_qty"]=it["quantity"]
         needs_preview=False;mutated=False
+        # The free router may switch models between requests. Use one
+        # structured planning turn; execute the whole transaction via MCP.
+        planning=LLM_MODEL=="openrouter/free"
+        if planning:
+            msgs=[{"role":"system","content":"Plan a food catalogue search. Return only a JSON object with rank (price if cheapest requested, eta if fastest requested, otherwise rating), query (literal dish name or empty string), cuisine (literal cuisine or empty string). Never infer a dish from dietary restrictions. Do not perform actions."},
+                  {"role":"user","content":text}]
         try:
             for _ in range(6):
                 chunks={};content="";usage_reported=False;received=False
                 self.provider["attempts"]+=1
                 body={"model":LLM_MODEL,"messages":msgs,"tools":tools,"stream":True,"stream_options":{"include_usage":True}}
+                if planning:
+                    body.pop("tools")
+                    body.update(response_format={"type":"json_object"},max_tokens=512)
                 async with httpx.AsyncClient(timeout=45,trust_env=os.getenv("LLM_TRUST_ENV","0")=="1") as client:
                     async with client.stream("POST",LLM_BASE+"/chat/completions",headers={"Authorization":"Bearer "+LLM_KEY,"Content-Type":"application/json"},json=body) as response:
                         response.raise_for_status()
@@ -343,6 +363,11 @@ class Genie:
                 if not received:raise RuntimeError("Empty provider stream")
                 self.provider["completed"]+=1
                 self.usage["available"]=self.provider["usage_reports"]==self.provider["completed"]
+                if planning:
+                    plan=json.loads(content)
+                    if not isinstance(plan,dict) or plan.get("rank") not in ("price","eta","rating"):
+                        raise ValueError("Invalid catalogue plan")
+                    break
                 if not chunks:
                     # Model prose is buffered until the tool decision is known; actual review
                     # and placement claims can only originate from canonical server events.
@@ -384,8 +409,9 @@ class Genie:
                             if res["data"]["status"]=="BUDGET_OVERRIDE_REQUIRED":await self.present(res);return
                             mutated=True;needs_preview=bool(res["data"]["cart"]["items"])
                     msgs.append({"role":"tool","tool_call_id":c["id"],"content":model_tool_json(name,res)})
-            if needs_preview:await self.preview();return
-            await self.say("I reached my tool-call limit. Please review the cart or refine the request.")
+            if not planning:
+                if needs_preview:await self.preview();return
+                await self.say("I reached my tool-call limit. Please review the cart or refine the request.")
         except Exception:
             self.provider["failures"]+=1
             self.usage["available"]=False
@@ -400,3 +426,6 @@ class Genie:
                 await self.emit("provider.fallback",{"mode":"deterministic","reason":"provider_unavailable"})
                 await self.say("The AI provider is temporarily unavailable; I’m using the safe rule-based ordering fallback. ")
                 await self.local_run(text)
+        else:
+            # Never catch commerce failures as provider errors and repeat a write.
+            if planning:await self.local_run(text,plan)

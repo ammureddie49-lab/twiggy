@@ -14,6 +14,7 @@ jobs:
       - run: node --check twiggy/static/app.js
       - run: python tests/test_system.py
       - run: python tests/test_provider_contract.py
+      - run: python tests/test_provider_contract.py --planner
       - run: pip install playwright==1.62.0 && python -m playwright install --with-deps chromium
       - run: python tests/test_browser.py
   postgres:
