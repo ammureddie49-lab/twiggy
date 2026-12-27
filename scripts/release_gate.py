@@ -78,6 +78,10 @@ async def verify(base, require_llm, output, require_postgres=False):
                     replay=await call(one,"place_order",{"confirmation_id":cid})
                     check("Replay is idempotent",replay["ok"] and replay["data"]["order"]["order_id"]==oid and replay["data"]["replay"])
                     check("Other user cannot track order",not (await call(two,"track_order",{"order_id":oid}))["ok"])
+                    tracked=await call(one,"track_order",{"order_id":oid})
+                    check("Owner can track the simulated order",tracked["ok"] and tracked["data"]["order_id"]==oid)
+                    cancelled=await call(one,"cancel_order",{"order_id":oid})
+                    check("Owner can cancel an eligible order",cancelled["ok"] and cancelled["data"]["status"]=="CANCELLED")
             # Separate fresh user for full agent and provider path. No placement required.
             c=await fresh()
             reply=await client.post(base+"/api/chat",headers=hdr(c),json={"text":"Order something spicy under ₹300 within 30 minutes, no peanuts, I'm vegetarian"})

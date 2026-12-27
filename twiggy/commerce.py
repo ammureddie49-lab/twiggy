@@ -42,6 +42,24 @@ def build_cart(c,p,cart,items,co,validate=False,preview=False):
     return {"cart_id":cart["id"],"revision":cart["revision"],"restaurant":restaurant_dto(r) if r else None,"items":ds,"subtotal":rupees(subtotal),"delivery_fee":rupees(fee),"total":rupees(total),"currency":"INR","eta_minutes":et if items else None,"constraints":co,"eligible_for_preview":bool(items) and not warnings,"warnings":sorted(set(warnings))}
 def cart_dto(c,p,cart):
     return build_cart(c,p,cart,lines(c,cart),constraints(p,json.loads(cart["constraints"]),override=bound(cart,p)))
+def bind_chat_constraints(user,changes,replace_budget=False):
+    """Commit safety changes independently of a later failed mutation/preview."""
+    with tx(True) as c:
+        cart=active_cart(c,user);p=profile(c,user)
+        current=json.loads(cart["constraints"])
+        # An empty cart has no items to revalidate. Revoke any unaccepted proposal.
+        if not lines(c,cart):
+            invalidate(c,cart)
+            return cart_dto(c,p,cart)
+        if replace_budget:current.pop("max_total",None)
+        co=constraints(p,current,changes,override=None if replace_budget else bound(cart,p))
+        if replace_budget or co!=json.loads(cart["constraints"]):
+            invalidate(c,cart)
+            if replace_budget:
+                c.execute("UPDATE carts SET override_hash=NULL,override_cap=NULL WHERE id=?",(cart["id"],))
+            c.execute("UPDATE carts SET constraints=?,revision=revision+1 WHERE id=?",(canon(co),cart["id"]))
+        return cart_dto(c,p,active_cart(c,user))
+
 def update_cart(c,cart,items,co,override=None):
     invalidate(c,cart);c.execute("DELETE FROM cart_items WHERE cart_id=?",(cart["id"],))
     c.executemany("INSERT INTO cart_items VALUES(?,?,?)",[(cart["id"],did,q) for did,q in items.items()])
@@ -82,6 +100,7 @@ def search(user,a):
         dish_groups={}
         for dr in c.execute("SELECT d.* FROM dishes d JOIN restaurants r ON r.id=d.restaurant_id WHERE r.city=? AND r.is_open=1",(p["city"],)):
             dish_groups.setdefault(dr["restaurant_id"],[]).append(dr)
+        dish_hit=bool(a.get("query")) and any(match(a["query"],d["name"]) for group in dish_groups.values() for d in group)
         for rr in c.execute("SELECT * FROM restaurants WHERE city=? AND is_open=1",(p["city"],)):
             r=dict(rr)
             if a.get("restaurant_name") and not match(a["restaurant_name"],r["name"]) and a["restaurant_name"]!=r["id"]:continue
@@ -90,7 +109,7 @@ def search(user,a):
             ds=[]
             for dr in dish_groups.get(r["id"],[]):
                 d=dict(dr)
-                if a.get("query") and not (match(a["query"],d["name"]) or match(a["query"],r["name"]) or match(a["query"],r["cuisine"]) or a["query"] in (r["id"],d["id"])):continue
+                if a.get("query") and not (match(a["query"],d["name"]) or (not dish_hit and (match(a["query"],r["name"]) or match(a["query"],r["cuisine"]))) or a["query"] in (r["id"],d["id"])):continue
                 if a.get("max_price") is not None and d["price"]>paise(a["max_price"]):continue
                 dto=dish_dto(p,co,r,d,qty)
                 if dto["eligible"]:ds.append(dto)

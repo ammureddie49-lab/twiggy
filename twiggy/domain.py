@@ -17,9 +17,18 @@ ALIASES={}
 for canonical,aliases in {"peanut":["peanut","peanuts","groundnut","groundnuts","moongphali"],"tree_nut":["tree nut","tree nuts","tree_nut","tree_nuts","almond","almonds","cashew","cashews"],"dairy":["dairy","milk","milk products"],"gluten":["gluten","wheat"],"soy":["soy","soya","soybean","soybeans"],"egg":["egg","eggs","anda"],"shellfish":["shellfish","prawn","prawns","shrimp","crab"]}.items():
     for a in aliases:ALIASES[a]=canonical
 def norm(x):return " ".join(re.sub(r"[^\w\s]"," ",str(x).casefold()).replace("_"," ").split())
+ALIASES.update({
+    "lactose":"dairy","dairy products":"dairy","doodh":"dairy","dudh":"dairy",
+    "milk protein":"dairy","casein":"dairy","ghee":"dairy","paneer":"dairy",
+    "cashew nuts":"tree_nut","cashew nut":"tree_nut","walnut":"tree_nut",
+    "walnuts":"tree_nut","pistachio":"tree_nut","pistachios":"tree_nut",
+    "kaju":"tree_nut","badam":"tree_nut","mungfali":"peanut","moongfali":"peanut",
+    "mungphali":"peanut","ground nuts":"peanut","ande":"egg","shrimps":"shellfish",
+    "peanut allergy":"peanut","groundnut allergy":"peanut"})
+GROUPS={"nut":["peanut","tree_nut"],"nuts":["peanut","tree_nut"],"nut allergy":["peanut","tree_nut"]}
 def allergens(xs):
     if not isinstance(xs,list) or len(xs)>30:fail("INVALID_INPUT","Allergens must be an array.")
-    return sorted({ALIASES.get(norm(x),norm(x)) for x in xs if isinstance(x,str) and norm(x)})
+    return sorted({a for x in xs if isinstance(x,str) and norm(x) for a in GROUPS.get(norm(x),[ALIASES.get(norm(x),norm(x))])})
 def known_allergens(xs):return set(xs)<=set(ALIASES.values())
 def normalize_city(city):
     for v in CONFIG["evalCityAnchors"]:

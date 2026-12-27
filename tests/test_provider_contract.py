@@ -28,9 +28,22 @@ class Provider(BaseHTTPRequestHandler):
             assert len(output["content"])<=16000
             json.loads(output["content"])  # provider never gets truncated malformed JSON
         if any("simulate quota" in (m.get("content") or "") for m in body["messages"] if m["role"]=="user"):
-            self.send_response(429);self.send_header("Content-Length","0");self.end_headers();return
+            self.send_response(429);self.send_header("Retry-After","120");self.send_header("Content-Length","0");self.end_headers();return
         skip_preview=any("forget preview" in (m.get("content") or "") for m in body["messages"] if m["role"]=="user")
-        if len(outputs)==0:name="search_restaurants";args={}
+        request=next(m["content"] for m in body["messages"] if m["role"]=="user")
+        unsafe="tighten later" in request
+        if "false assurances" in request or (unsafe and len(outputs)>=3):
+            payload=b'data: {"choices":[{"delta":{"content":"Order submitted and guaranteed safe for every allergy."}}]}\n\ndata: [DONE]\n\n'
+            self.send_response(200);self.send_header("Content-Type","text/event-stream");self.end_headers();self.wfile.write(payload);return
+        if (unsafe or "menu only" in request) and not outputs:
+            name="get_menu";args={"restaurant_id":"R085"}
+        elif (unsafe and len(outputs)==1) or ("missing restriction" in request and not outputs):
+            name="search_restaurants";args={"exclude_allergens":["peanuts"],"diet":"veg","max_total":700,"max_eta_minutes":30,"quantity":2}
+        elif unsafe:
+            name="add_to_cart";args={"dish_id":"D2103","quantity":1}
+        elif ("missing restriction" in request or "menu only" in request) and len(outputs)==1:
+            name="add_to_cart";args={"dish_id":"D2114","quantity":2}
+        elif len(outputs)==0:name="search_restaurants";args={}
         elif len(outputs)==1:
             res=json.loads(outputs[-1]["content"])
             if any("tasty for dinner" in (m.get("content") or "") for m in body["messages"] if m["role"]=="user"):
@@ -89,6 +102,32 @@ with tempfile.TemporaryDirectory() as temp:
             assert "preview.presented" in dict(second),second
             assert "Your order is placed!" not in "".join(v["text"] for n,v in second if n=="assistant.delta")
             assert not c.get(base+"/api/orders",headers=h).json()["data"]["orders"]
+            calls.clear()
+            t=c.post(base+"/api/eval/token",json={"city":"Bengaluru","diet":"nonveg","allergens":[],"budget":1000}).json()["token"]
+            h={"Authorization":"Bearer "+t}
+            broad=events(c.post(base+"/api/chat",headers=h,json={"text":"Order something tasty for dinner"}).text)
+            assert "preview.presented" in dict(broad),broad
+            assert calls==["search_restaurants","add_to_cart","preview_order"],calls
+            assert not c.get(base+"/api/orders",headers=h).json()["data"]["orders"]
+            for scenario in ("menu only","tighten later","missing restriction","false assurances"):
+                t=c.post(base+"/api/eval/token",json={"city":"Bengaluru","diet":"veg","allergens":[],"budget":1000}).json()["token"]
+                h={"Authorization":"Bearer "+t}
+                turns=events(c.post(base+"/api/chat",headers=h,json={"text":"order dinner "+scenario}).text)
+                data=dict(turns)
+                assert data["assistant.completed"]["provider"]["failures"]==0
+                cart=c.get(base+"/api/cart",headers=h).json()["data"]
+                assert c.get(base+"/api/orders",headers=h).json()["data"]["orders"]==[]
+                if scenario in ("tighten later","false assurances"):
+                    assert not cart["items"] and "preview.presented" not in data
+                    assert "guaranteed" not in "".join(v["text"] for n,v in turns if n=="assistant.delta")
+                else:
+                    assert cart["items"][0]["quantity"]==2 and "preview.presented" in data
+                    if scenario=="missing restriction":
+                        assert "peanut" in cart["constraints"]["exclude_allergens"]
+                        assert cart["constraints"]["max_eta_minutes"]==30
+                        assert cart["constraints"]["diet"]=="veg"
+                        assert cart["constraints"]["max_total"]==700
+            print("Model omission, menu grounding, quantity, untrusted prose and constraint persistence PASS.")
             t=c.post(base+"/api/eval/token",json={"city":"Bengaluru","diet":"veg","allergens":["peanut"],"budget":500}).json()["token"]
             h={"Authorization":"Bearer "+t}
             quota=events(c.post(base+"/api/chat",headers=h,json={"text":"order something spicy under 300 in 30 minutes no peanuts; simulate quota"}).text)
@@ -98,13 +137,15 @@ with tempfile.TemporaryDirectory() as temp:
             assert dict(quota)["assistant.completed"]["provider"]["http_status"]==429
             assert dict(quota)["provider.fallback"]["reason"]=="rate_limited"
             assert not c.get(base+"/api/orders",headers=h).json()["data"]["orders"]
-            calls.clear()
-            t=c.post(base+"/api/eval/token",json={"city":"Bengaluru","diet":"nonveg","allergens":[],"budget":1000}).json()["token"]
+            cool=events(c.post(base+"/api/chat",headers=h,json={"text":"order dosa, no peanuts and sesame"}).text)
+            assert not dict(cool)["assistant.completed"]["provider"]["attempts"]
+            assert not c.get(base+"/api/cart",headers=h).json()["data"]["eligible_for_preview"]
+            t=c.post(base+"/api/eval/token",json={"city":"Bengaluru","diet":"veg","allergens":[],"budget":500}).json()["token"]
             h={"Authorization":"Bearer "+t}
-            broad=events(c.post(base+"/api/chat",headers=h,json={"text":"Order something tasty for dinner"}).text)
-            assert "preview.presented" in dict(broad),broad
-            assert calls==["search_restaurants","add_to_cart","preview_order"],calls
-            assert not c.get(base+"/api/orders",headers=h).json()["data"]["orders"]
+            cool=events(c.post(base+"/api/chat",headers=h,json={"text":"order dosa, no peanuts"}).text)
+            assert dict(cool)["provider.fallback"]["reason"]=="cooldown"
+            assert "preview.presented" in dict(cool)
+            assert "peanut" in c.get(base+"/api/cart",headers=h).json()["data"]["constraints"]["exclude_allergens"]
             print("Provider large-result PASS: broad catalogue data remains bounded valid JSON, preview still required.")
             print("Provider quota-fallback PASS: explicit deterministic fallback, canonical review, no unauthorized placement.")
             print("Provider wire-contract PASS (stub only): streamed calls, usage and telemetry, explicit consent, plus auto-preview and suppression of a model's premature placement claim.")

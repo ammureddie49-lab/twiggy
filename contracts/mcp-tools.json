@@ -795,7 +795,7 @@
     {
       "name": "add_to_cart",
       "competitionRequired": true,
-      "description": "Merge positive quantity of actual dish into user's cart. Validate full candidate; above cap returns pending proposal without cart change.",
+      "description": "BUDGET_OVERRIDE_REQUIRED means the cart has NOT changed. Ask before approving the exact proposal. Merge positive quantity of actual dish into user's cart. Validate full candidate; above cap returns pending proposal without cart change.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -4051,7 +4051,7 @@
     {
       "name": "update_cart_item",
       "competitionRequired": false,
-      "description": "Set positive absolute quantity of existing line; over-cap proposal does not mutate cart.",
+      "description": "BUDGET_OVERRIDE_REQUIRED means the cart has NOT changed. Ask before approving the exact proposal. Set positive absolute quantity of existing line; over-cap proposal does not mutate cart.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -5981,7 +5981,7 @@
     {
       "name": "replace_cart_item",
       "competitionRequired": false,
-      "description": "Atomically replace existing item with actual eligible dish; preserve quantity if omitted. Failed replacement leaves old cart.",
+      "description": "BUDGET_OVERRIDE_REQUIRED means the cart has NOT changed. Ask before approving the exact proposal. Atomically replace existing item with actual eligible dish; preserve quantity if omitted. Failed replacement leaves old cart.",
       "inputSchema": {
         "type": "object",
         "properties": {

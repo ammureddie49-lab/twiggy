@@ -5,8 +5,19 @@ from mcp.client.streamable_http import streamablehttp_client
 import httpx
 from .config import ROOT,MCP_URL,MODE,LLM_KEY,LLM_MODEL,LLM_BASE
 from .db import tx,ident,canon,now
-from .domain import norm,ALIASES,DIETS
-from .mcp_gateway import TOOLS
+from .domain import norm,ALIASES,DIETS,allergens
+from .restrictions import exclusions
+from .commerce import bind_chat_constraints
+from email.utils import parsedate_to_datetime
+PROVIDER_RESUME=0.0
+def cooldown(value):
+    try:seconds=float(value)
+    except (ValueError,TypeError):
+        try:seconds=parsedate_to_datetime(value).timestamp()-time.time()
+        except Exception:seconds=60
+    return max(30,min(seconds,86400))
+
+from .mcp_gateway import TOOLS,INPUT
 from .auth import public_profile
 def mcp_http_client(headers=None,timeout=None,auth=None):
     return httpx.AsyncClient(headers=headers,timeout=timeout or httpx.Timeout(30,read=300),auth=auth,follow_redirects=True,trust_env=False)
@@ -21,28 +32,26 @@ def parse(text):
     if re.search(r"\bjain\b",t):co["diet"]="jain"
     elif re.search(r"\beggetarian\b",t):co["diet"]="eggetarian"
     elif re.search(r"\b(veg|vegetarian)\b",t) and not re.search(r"\bnon[ -]?veg",low):co["diet"]="veg"
-    allergies=[]
-    for a,canonical in ALIASES.items():
-        if re.search(r"(?:no|without|avoid|allergic to|allergy to)\s+"+re.escape(a)+r"\b",t) or re.search(r"\b"+re.escape(a)+r"\s+(?:free|allergy|nahi|mat)",t):allergies.append(canonical)
-    # An explicitly declared unknown allergy is not silently discarded.
-    # Match the first noun phrase before punctuation/conjunction/sentence boundary.
-    for m in re.finditer(r"(?:allergic to|allergy to|allergy:|without|avoid|no)\s+([a-z][a-z _-]{0,45})",low):
-        phrase=re.split(r"\b(?:and|or|i am|i m|please|in|under|with|for|that|but|within)\b",m.group(1),maxsplit=1)[0].strip()
-        ph=norm(phrase)
-        if ph in ("thanks","thank you","problem","worries","preference","preferences","idea","more","need"):continue
-        if ph and ph not in ALIASES and not any(ph.startswith(a+" ") for a in ALIASES):
-            if len(ph.split())<=3:allergies.append(ph)
-    if allergies:co["exclude_allergens"]=sorted(set(allergies))
-    b=re.search(r"(under|below|less than|up to|within|budget(?: of)?|maximum|max|ke andar)\s*(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d{1,2})?)",low)
+    allergies=exclusions(text)
+    if allergies:co["exclude_allergens"]=allergies
+    if re.search(r"\bno meat\b",t) and "diet" not in co:co["diet"]="veg"
+    b=re.search(r"\b(under|below|less than|up to|within|budget(?: (?:of|to|is))?|maximum|max|ke andar)\s*(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d{1,2})?)(?!\d|\.\d)(?!\s*(?:min|hour|hr|km))",low)
     if not b:b=re.search(r"(\d+(?:\.\d{1,2})?)\s*(?:rupees|rs|ke andar)",low); cap=float(b.group(1))-.01 if b else None
     else:cap=float(b.group(2))-(.01 if b.group(1) in ("under","below","less than","ke andar") else 0)
-    if cap is not None and cap>=0:co["max_total"]=round(cap,2)
+    budget_change=re.search(r"\b(?:budget|limit)\s+(?:from\s+₹?\s*\d+\s+)?to\s*(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d{1,2})?)",low)
+    if budget_change:cap=float(budget_change[1])
+    if cap is not None and cap>=0:co["max_total"]=round(min(cap,10000000),2)
     e=re.search(r"(\d+)\s*(?:min(?:ute)?s?|mins)\b",low)
     if e:co["max_eta_minutes"]=min(1440,max(1,int(e.group(1))))
     if re.search(r"\b(spicy|teekha|teekhi)\b",t) and not re.search(r"(less|not|mild|low)\s+spicy",t):co["min_spice_level"]=4
     if re.search(r"\b(mild|less spicy|not spicy|kam spicy)\b",t):co["max_spice_level"]=2;co.pop("min_spice_level",None)
     q=1
-    m=re.search(r"\b(?:make it|for|quantity|order|get me|add)\s+(\d+|one|two|three|four|five|six|ten|do|teen)\b",t)
+    amount=r"(\d+|one|two|three|four|five|six|ten|do|teen)"
+    m=re.search(r"\b(?:make it|for|quantity|order|get me|add)\s+"+amount+r"\b(?!\s*(?:min|hour|rupee|rs))",t)
+    foods=r"(?:dosas?|biryanis?|parathas?|rolls?|idlis?|vadas?|salads?|brownies?|jamuns?|curry|curries|plates?|portions?|burgers?|pizzas?|samosas?|rice|noodles|sandwiches|wraps?)"
+    qty_text=re.sub(r"\b(?:under|below|within|budget|limit|maximum|max|minutes?|mins?|rs|inr)\s+\d+\b"," ",t)
+    if not m:m=re.search(r"\b"+amount+r"\s+(?:(?!min|hour|rupee)[a-z]+\s+){0,2}?"+foods+r"\b",qty_text)
+    explicit=bool(m)
     if m:q=min(50,max(1,numberword(m.group(1))))
     query=None;cuisine=None;restname=None
     # Match real category and dish names, including common shortened biryani and plural variants.
@@ -64,7 +73,7 @@ def parse(text):
     if not restname:
         m=re.search(r"\bfrom\s+([^,?.!]+)",text,re.I)
         if m and re.search(r"\d",m.group(1)):restname=m.group(1).strip()
-    return {"constraints":co,"quantity":q,"query":query,"cuisine":cuisine,"restaurant_name":restname,"text":t}
+    return {"constraints":co,"explicit_quantity":explicit,"quantity":q,"query":query,"cuisine":cuisine,"restaurant_name":restname,"text":t}
 def merge_preferences(old,new):
     old=dict(old)
     if any(k in new for k in ("min_spice_level","max_spice_level")):
@@ -74,10 +83,20 @@ def merge_preferences(old,new):
     for k in ("max_total","max_eta_minutes"):
         if k in old and k in new:new={**new,k:min(old[k],new[k])}
     return old|new
+def menu_allowed(d,c):
+    diet=c.get("diet","nonveg")
+    return (not set(d["allergens"]).intersection(c.get("exclude_allergens",[]))
+            and set(c.get("exclude_allergens",[]))<=set(ALIASES.values())
+            and (diet!="jain" or d["jain_friendly"])
+            and DIETS.get(d["veg_type"],2 if d["veg_type"]=="egg" else 3)<=max(1,DIETS[diet])
+            and d["eta_minutes"]<=c.get("max_eta_minutes",1440)
+            and d["estimated_total"]<=c.get("max_total",float("inf"))
+            and c.get("min_spice_level",0)<=d["spice_level"]<=c.get("max_spice_level",5))
+
 def affirmative(text):
     t=norm(text)
     if re.search(r"\b(but|except|change|make|swap|instead|no|not|dont|don t|maybe|if|wait|ruko)\b",t):return False
-    return t in {"yes","yes please","yes confirm","yes place it","yes place the order","confirm","confirm order","place order","place the order","go ahead","approve","i approve","haan","ha","haan order kar do","haan kar do","ok","okay","sure"}
+    return t in {"yes","yes please","yes confirm","yes place it","yes place the order","confirm","confirm order","place order","place the order","go ahead","approve","i approve","haan","ha","haan order kar do","haan kar do","ok","okay","sure","yes do it","yes please go ahead","yes go ahead","yes please place the order","yes please place it","haan ji","haan ji kar do","yes confirm order","go ahead and place it","haan order karo","ji haan","confirm my order","place my order please"}
 def create_conversation(user,cid=None):
     with tx(True) as c:
         if cid:
@@ -142,6 +161,13 @@ class Genie:
         await self.emit("tool.finished",{"name":name,"ok":res.get("ok",False),"duration_ms":elapsed,"status":res.get("data",{}).get("status"),"error":res.get("error")})
         if res.get("ok"):
             d=res["data"]
+            if name=="get_menu":
+                co=self.state.get("constraints",{})
+                for dish in d["dishes"]:
+                    if dish["eligible"] and menu_allowed(dish,co):
+                        self.candidates[dish["id"]]=(d["restaurant"],dish)
+                if args.get("eligible_only"):
+                    d["dishes"]=[x for x in d["dishes"] if x["id"] in self.candidates and menu_allowed(x,co)]
             if name=="search_restaurants":
                 for r in d["restaurants"]:
                     for dish in r["matching_dishes"]:self.candidates[dish["id"]]=(r["restaurant"],dish)
@@ -154,26 +180,71 @@ class Genie:
             async with ClientSession(read,write) as self.session:
                 await self.session.initialize()
                 pending=self.state.get("pending")
-                if pending and (action=="confirm" or affirmative(text)) and review_ref==pending["ref"]:
-                    await self.confirm(pending)
-                elif action=="confirm" or affirmative(text):
-                    await self.say("There is no matching current review to approve. Please review your cart first.")
-                else:
-                    self.state.pop("pending",None)
-                    save_state(self.user,self.cid,self.state)
-                    if norm(text) in {"no","cancel","no thanks","not now"} and pending:
-                        await self.say("No order was placed. Your cart is still available to edit.")
-                    elif MODE=="llm":
-                        await self.model_run(text)
-                    else:await self.local_run(text)
+                await self.route(text,pending,review_ref,action)
                 save_state(self.user,self.cid,self.state)
+    async def route(self,text,pending,review_ref,action):
+        t=norm(text)
+        consent=affirmative(text) or (action=="confirm" and not text.strip())
+        if consent and pending and pending["ref"]==review_ref:
+            await self.confirm(pending);return
+        if pending and not action and re.fullmatch(r"(?:what(?: is| s) (?:the |my )?(?:total|price|eta|delivery fee|delivery time|order total)|how much(?: is (?:it|the total))?|how long(?: will it take)?|show (?:my )?cart|what s in my cart)",t):
+            cart=(await self.invoke("view_cart",{}))["data"]
+            from datetime import datetime
+            if pending.get("quote") and pending["revision"]==cart["revision"] and pending["quote"]["cart_id"]==cart["cart_id"] and datetime.fromisoformat(pending["expires_at"]).timestamp()>time.time():
+                q=pending["quote"]
+                await self.say(f"Review total ₹{q['total']:g}, including ₹{q['delivery_fee']:g} delivery. Estimated arrival {q['eta_minutes']} minutes. Approval is still required.")
+                data={"quote":q,"ref":pending["ref"],"expires_at":pending["expires_at"]}
+                if pending["kind"]=="FINAL":await self.emit("preview.presented",data)
+                else:await self.emit("challenge.presented",dict(data,kind=pending["kind"]))
+                return
+        self.state.pop("pending",None)
+        save_state(self.user,self.cid,self.state)
+        if consent:
+            await self.say("There is no matching current review to approve. Please review your cart first.");return
+        if t in {"no","cancel","no thanks","not now","stop","maybe","not sure","wait","hold on","do not order","don t order","don t place my order"}:
+            await self.say("No order was placed. Your cart is still available to edit.");return
+        it=parse(text);changes=it["constraints"]
+        old=self.state.get("constraints",{}).copy()
+        new_budget="max_total" in changes and bool(re.search(r"\b(?:budget|change (?:it |limit )?to|increase|raise|instead)\b",t))
+        if new_budget:old.pop("max_total",None)
+        ctx=merge_preferences(old,changes)
+        self.state["constraints"]=ctx
+        safety={k:v for k,v in ctx.items() if k in ("diet","exclude_allergens","max_total","max_eta_minutes")}
+        cart=None
+        if changes and safety:
+            cart=bind_chat_constraints(self.user,safety,new_budget)
+            if cart["items"]:await self.emit("cart.updated",cart)
+        save_state(self.user,self.cid,self.state)
+        if re.search(r"\b(?:do not|don t|dont|never)\s+(?:add|place|confirm|order|buy|checkout|cancel)\b",t):
+            await self.say("I haven't placed or cancelled an order.");return
+        if "cancel" in t and not re.fullmatch(r"(?:please )?cancel (?:my |the |this )?(?:last )?order(?: please)?",t):
+            await self.say("I haven't cancelled anything. To cancel, say ‘cancel my order’.");return
+        if action=="confirm" or (pending and re.match(r"^(yes|confirm|haan|okay|sure|approve)\b",t) and not re.search(r"\b(make it|swap|replace|remove|quantity)\b",t)):
+            await self.say("I didn't approve a changed or ambiguous request. Review the cart again.");return
+        if re.search(r"\b(remove|clear cart)\b",t):
+            await self.local_run(text);return
+        unknown=set(ctx.get("exclude_allergens",[]))-set(ALIASES.values())
+        if unknown:
+            await self.say("The catalogue cannot verify "+", ".join(sorted(unknown))+". No dish will be selected. Declared ingredients cannot certify vegan status or exclude cross-contact.");return
+        if cart and cart["warnings"] and not re.search(r"\b(swap|replace|remove|clear cart|make it)\b",t):
+            await self.say("Your existing cart conflicts with the updated limits. Checkout is blocked. Remove or replace the conflicting item and review again.");return
+        if new_budget and not any(it[k] for k in ("query","restaurant_name","cuisine")) and not re.search(r"\b(order|add|find|get|suggest)\b",t):
+            await self.say(f"Budget updated. The effective limit is ₹{min(ctx['max_total'],public_profile(self.user)['budget']):g}. Please review before ordering.");return
+        if re.search(r"\b(?:and|aur|plus)\s+(?:\d+|two|three|four|five|one)\s+(?!min|rupees)",t) and it["explicit_quantity"]:
+            await self.say("Please add one dish at a time so I can check the quantities and total.");return
+        if changes.get("exclude_allergens") and not re.search(r"\b(order|want|meal|dinner|lunch|food|add|show|find|recommend|suggest|get|spicy|breakfast|snack)\b",t):
+            await self.say("Restrictions saved. What would you like to eat?");return
+        if t.startswith(("where can","where do","which restaurant","what are")) or "same restaurant" in t or re.search(r"\b(cancel|track|usual|reorder|review cart|checkout)\b",t):
+            await self.local_run(text);return
+        if MODE=="llm":await self.model_run(text)
+        else:await self.local_run(text)
     async def show_candidates(self,items):
         # items: tuples restaurant,dish; client receives authoritative typed details
         await self.emit("recommendations",{"requested_quantity":self.state.get("last_requested_qty",1),"items":[{"restaurant":r,"dish":d} for r,d in items[:3]]})
         self.state["last_candidates"]=[d["id"] for r,d in items[:3]]
     def pending(self,kind,data):
         ref=ident();handle=data.get("confirmation_id") or data.get("challenge_id")
-        self.state["pending"]={"kind":kind,"ref":ref,"handle":handle,"expires_at":data["expires_at"],"revision":data.get("quote",data.get("proposal",{})).get("cart_revision")}
+        self.state["pending"]={"kind":kind,"quote":data.get("quote",data.get("proposal")),"ref":ref,"handle":handle,"expires_at":data["expires_at"],"revision":data.get("quote",data.get("proposal",{})).get("cart_revision")}
         return ref
     async def present(self,res):
         if not res.get("ok"):
@@ -203,6 +274,7 @@ class Genie:
         save_state(self.user,self.cid,self.state)
         if p["kind"]=="BUDGET":
             res=await self.invoke("approve_budget_override",{"challenge_id":p["handle"],"request_id":ident()})
+            if res.get("ok"):self.state.setdefault("constraints",{})["max_total"]=res["data"]["cart"]["constraints"]["max_total"]
             await self.handle_mutation(res)
         elif p["kind"]=="HIGH":
             await self.present(await self.invoke("preview_order",{"high_value_challenge_id":p["handle"]}))
@@ -232,12 +304,12 @@ class Genie:
         if unknown:
             await self.say("The supplied catalogue cannot verify this allergy restriction: "+", ".join(sorted(unknown))+". I won’t select a dish based on unverified allergy data.");return
         # User-initiated edits use current server cart and revision; no inference from hidden catalogue text.
-        if re.search(r"\b(track|where|status|delivery status)\b",t):
+        if re.search(r"\btrack\b|\bwhere(?: is| s)? (?:my|the) (?:order|food|delivery)\b|\b(?:order|delivery) status\b|\bstatus of my order\b",t):
             r=await self.invoke("track_order",{})
             if r["ok"]:await self.emit("order.placed",r["data"]);await self.say("Your latest order is "+r["data"]["status"].replace("_"," ").lower()+".")
             else:await self.say(r["error"]["message"])
             return
-        if "cancel" in t and "order" in t:
+        if re.fullmatch(r"(?:please )?cancel (?:my |the |this )?(?:last )?order(?: please)?",t):
             r=await self.invoke("track_order",{})
             if not r["ok"]:await self.say(r["error"]["message"]);return
             r=await self.invoke("cancel_order",{"order_id":r["data"]["order_id"]})
@@ -248,9 +320,18 @@ class Genie:
             o=await self.invoke("list_orders",{"limit":5})
             orders=o.get("data",{}).get("orders",[])
             if not orders:await self.say("You don't have any past orders yet. What cuisine would you like?");return
-            last=orders[0]["items"][0];r=await self.invoke("get_menu",{"restaurant_id":orders[0]["restaurant_id"]});d=next((d for d in r.get("data",{}).get("dishes",[]) if d["id"]==last["dish_id"] and d["eligible"]),None)
+            d=None
+            for past in orders:
+                if past["status"]=="CANCELLED":continue
+                r=await self.invoke("get_menu",{"restaurant_id":past["restaurant_id"],"eligible_only":True})
+                ids={item["dish_id"] for item in past["items"]}
+                d=next((dish for dish in r.get("data",{}).get("dishes",[]) if dish["id"] in ids and dish["eligible"]),None)
+                if d:break
             if not d:await self.say("Your previous dish is no longer eligible. Would you like an alternative?");return
-            await self.show_candidates([(r["data"]["restaurant"],d)]);await self.say(f"Your recent order was {d['name']}. Shall I add it?");return
+            self.state["restaurant_name"]=r["data"]["restaurant"]["name"]
+            self.state["last_requested_qty"]=1
+            await self.show_candidates([(r["data"]["restaurant"],d)])
+            await self.say(f"Your recent eligible choice was {d['name']}. Select its card to add it.");return
         if re.search(r"\b(make it|quantity|swap|replace|less spicy|remove|clear cart|keep just)\b",t):
             r=await self.invoke("view_cart",{});cart=r.get("data",{});items=cart.get("items",[])
             if not items:await self.say("Which dish would you like to change? Your cart is empty.");return
@@ -266,7 +347,9 @@ class Genie:
                 # avoid targeting the current dish unless a distinct requested replacement is named
                 a={**cc,"quantity":target["quantity"],"limit":15}
                 if it["query"] and "less spicy" not in t:a["query"]=it["query"]
-                choices=await self.discover(a);choices=[x for x in choices if x[1]["id"]!=target["dish_id"]]
+                family=next((w for w in ("biryani","dosa","paratha","roll","rice","noodles","salad","pizza","burger","chicken","paneer") if w in norm(target["name"])),None)
+                if family and "less spicy" in t:a["query"]=family
+                choices=[x for x in await self.discover(a) if x[1]["id"]!=target["dish_id"] and (not family or "less spicy" not in t or family in norm(x[1]["name"]))]
                 if not choices:await self.say("I couldn't find an eligible replacement. Your cart is unchanged.");return
                 await self.show_candidates(choices);await self.handle_mutation(await self.invoke("replace_cart_item",{"old_dish_id":target["dish_id"],"new_dish_id":choices[0][1]["id"],"quantity":target["quantity"],"expected_revision":cart["revision"],"constraints":cc}));return
             await self.handle_mutation(await self.invoke("update_cart_item",{"dish_id":target["dish_id"],"quantity":qty,"expected_revision":cart["revision"],"constraints":co}));return
@@ -278,16 +361,23 @@ class Genie:
             if qty==1 and m.group(1).upper() in self.state.get("last_candidates",[]):qty=self.state.get("last_requested_qty",1)
             cc=self.state.get("constraints",{});cc={k:v for k,v in cc.items() if v is not None}
             await self.handle_mutation(await self.invoke("add_to_cart",{"dish_id":m.group(1).upper(),"quantity":qty,"constraints":cc}));return
-        if t in ("something nice","something good","food","hungry","hi","hello","hey") or not (co or it["query"] or it["cuisine"] or it["restaurant_name"] or re.search(r"\b(lunch|dinner|breakfast|snack|meal|food)\b",t)):
+        if t in ("something nice","something good","food","hungry","hi","hello","hey") or not ("same restaurant" in t or co or it["query"] or it["cuisine"] or it["restaurant_name"] or re.search(r"\b(lunch|dinner|breakfast|snack|meal|food)\b",t)):
             await self.say("What are you in the mood for — a cuisine, a spicy meal, or something light?");return
+        if it["restaurant_name"] and "same restaurant" not in t:self.state["restaurant_name"]=it["restaurant_name"]
         self.state["last_requested_qty"]=qty
         a={**co,"quantity":qty,"limit":15}
         for k in ("query","cuisine","restaurant_name"):
             if it[k]:a[k]=it[k]
+        if "same restaurant" in t:
+            if not self.state.get("restaurant_name"):
+                await self.say("Which restaurant do you mean?");return
+            a["restaurant_name"]=self.state["restaurant_name"]
         choices=await self.discover(a)
         if not choices and qty>1:
             a["quantity"]=1;choices=await self.discover(a)
         if not choices:
+            if a.get("restaurant_name"):
+                await self.say("I found no eligible match at that restaurant. Would you like to check the name or search other restaurants?");return
             # Explicit exact constraint is not silently replaced.
             alt={**co,"quantity":1,"limit":10}
             alternatives=await self.discover(alt)
@@ -297,14 +387,16 @@ class Genie:
         if plan.get("rank")=="price":choices.sort(key=lambda x:x[1]["estimated_total"])
         if plan.get("rank")=="eta":choices.sort(key=lambda x:x[1]["eta_minutes"])
         if "light" in t or "healthy" in t:choices.sort(key=lambda x:(0 if x[0]["cuisine"]=="Healthy" or any(w in norm(x[1]["name"]) for w in ("salad","idli","khichdi")) else 1,x[1]["spice_level"],x[1]["eta_minutes"]))
+        self.state["restaurant_name"]=choices[0][0]["name"]
         await self.show_candidates(choices)
-        if re.search(r"\b(find|show|suggest|recommend|browse)\b",t) and not re.search(r"\b(order|add|get me|want)\b",t):
+        if t.startswith(("where can","where do","what are","which restaurant")) or re.search(r"\b(find|show|suggest|recommend|browse)\b",t) and not re.search(r"\b(order|add|get me|want)\b",t):
             await self.say("These are real catalogue matches for your preferences. Select one to add it to your cart.");return
         d=choices[0][1]
         await self.say(f"I found {d['name']} from {choices[0][0]['name']}. The catalogue declares no excluded allergens; cross-contact is not verified. ")
         await self.handle_mutation(await self.invoke("add_to_cart",{"dish_id":d["id"],"quantity":qty,"constraints":co}))
     async def model_run(self,text):
         """Actual OpenAI-compatible streamed function-calling; no approval tools exposed."""
+        global PROVIDER_RESUME
         it=parse(text);co=it["constraints"];ctx=merge_preferences(self.state.get("constraints",{}),co);self.state["constraints"]=ctx
         p=public_profile(self.user);p={k:p[k] for k in ("city","diet","allergens","budget")}
         if norm(text) in ("something nice","something good","food","hungry","hi","hello","hey"):
@@ -324,6 +416,11 @@ class Genie:
         if re.search(r"\b(cancel order|cancel my order|track|where is my order)\b",norm(text)) or re.search(r"\b(add|choose|order) d\d{4}\b",norm(text)):
             await self.local_run(text);return
         self.state["last_requested_qty"]=it["quantity"]
+        if time.monotonic()<PROVIDER_RESUME:
+            self.provider["error_kind"]="cooldown"
+            await self.emit("provider.fallback",{"mode":"deterministic","reason":"cooldown"})
+            await self.say("AI is cooling down after a rate limit. Using rule-based ordering. ")
+            await self.local_run(text);return
         needs_preview=False;mutated=False
         # The free router may switch models between requests. Use one
         # structured planning turn; execute the whole transaction via MCP.
@@ -380,34 +477,47 @@ class Genie:
                     # Model prose is buffered until the tool decision is known; actual review
                     # and placement claims can only originate from canonical server events.
                     if needs_preview:await self.preview();return
-                    if re.search(r"\b(order (?:has been |is |was )?(?:placed|confirmed|accepted)|(?:placed|confirmed) (?:your|the) order|successfully ordered|delivery (?:is )?on (?:its|the) way)\b",norm(content)):
-                        await self.say("No new order has been placed. Review your cart to continue.")
-                    elif content:
-                        for i in range(0,len(content),80):await self.say(content[i:i+80])
-                    else:await self.say("What would you like me to do next?")
+                    # Never relay generated claims about safety, price or order status.
+                    if self.candidates:await self.say("Review the catalogue matches and select a dish. Cross-contact is not verified.")
+                    else:await self.say("I couldn't verify a result. Which dish or restaurant would you like?")
                     return
                 calls=list(chunks.values());msgs.append({"role":"assistant","content":content or None,"tool_calls":calls})
                 for c in calls:
                     name=c["function"]["name"];args=json.loads(c["function"]["arguments"] or "{}")
-                    if name not in allowed or (name=="preview_order" and "high_value_challenge_id" in args):
+                    if name not in allowed or not INPUT[name].is_valid(args) or (name=="preview_order" and "high_value_challenge_id" in args):
                         res={"ok":False,"error":{"message":"This action requires a human confirmation."}}
                     else:
-                        if name=="search_restaurants":
-                            # Force exact named constraints and narrower request limits.
-                            args.update({k:v for k,v in ctx.items() if v is not None})
-                            for k in ("query","cuisine","restaurant_name"):
-                                if it[k]:args[k]=it[k]
-                            args["quantity"]=it["quantity"]
+                        if name in ("search_restaurants","add_to_cart","replace_cart_item","update_cart_item","preview_order"):
+                            source=args if name=="search_restaurants" else args.get("constraints",{})
+                            delta={k:v for k,v in source.items() if k in ("diet","exclude_allergens","max_total","max_eta_minutes","min_spice_level","max_spice_level") and v is not None}
+                            if source.get("jain_friendly"):delta["diet"]="jain"
+                            elif source.get("veg_only") and delta.get("diet")!="jain":delta["diet"]="veg"
+                            if "exclude_allergens" in delta:delta["exclude_allergens"]=allergens(delta["exclude_allergens"])
+                            ctx=merge_preferences(ctx,delta)
+                            self.state["constraints"]=ctx
+                            if delta:
+                                bind_chat_constraints(self.user,ctx)
+                                save_state(self.user,self.cid,self.state)
+                            if set(ctx.get("exclude_allergens",[]))-set(ALIASES.values()):
+                                await self.say("The catalogue cannot verify that restriction. I won't select a dish.");return
+                            if name=="search_restaurants":
+                                args.update(ctx)
+                                for k in ("query","cuisine","restaurant_name"):
+                                    if it[k]:args[k]=it[k]
+                                if it["explicit_quantity"]:args["quantity"]=it["quantity"]
+                                self.state["last_requested_qty"]=args.get("quantity",self.state.get("last_requested_qty",1))
+                                self.candidates.clear()
+                            else:args["constraints"]=ctx.copy()
                         if name=="get_menu":args["eligible_only"]=True
                         if name=="remove_from_cart" and not re.search(r"\b(remove|delete|clear|drop)\b",it["text"]):
                             res={"ok":False,"error":{"message":"User did not request removal."}};msgs.append({"role":"tool","tool_call_id":c["id"],"content":json.dumps(res)});continue
                         if name in ("add_to_cart","replace_cart_item","update_cart_item"):
-                            args["constraints"]={**args.get("constraints",{}),**{k:v for k,v in ctx.items() if v is not None}}
                             # New add/replace must be grounded in actual search, not model hallucinated IDs.
                             did=args.get("dish_id" if name=="add_to_cart" else "new_dish_id")
                             if name!="update_cart_item" and did not in self.candidates:
                                 res={"ok":False,"error":{"message":"Search for eligible options before choosing an item."}};msgs.append({"role":"tool","tool_call_id":c["id"],"content":json.dumps(res)});continue
-                            if name=="add_to_cart":args["quantity"]=it["quantity"]
+                            if it["explicit_quantity"]:args["quantity"]=it["quantity"]
+                            elif name=="add_to_cart":args.setdefault("quantity",self.state["last_requested_qty"])
                         res=await self.invoke(name,args)
                         if name=="search_restaurants" and res["ok"]:
                             found=[v for v in self.candidates.values()];await self.show_candidates(found)
@@ -426,6 +536,7 @@ class Genie:
             # contain private inputs, upstream details or credentials.
             if isinstance(exc,httpx.HTTPStatusError):
                 status=exc.response.status_code
+                if status==429:PROVIDER_RESUME=time.monotonic()+cooldown(exc.response.headers.get("Retry-After"))
                 self.provider["http_status"]=status
                 self.provider["error_kind"]="rate_limited" if status==429 else "http_error"
             elif isinstance(exc,httpx.TimeoutException):

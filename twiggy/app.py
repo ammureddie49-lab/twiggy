@@ -156,10 +156,14 @@ def get_conversation(req:Request,cid:str):
     return {"conversation_id":cid,"messages":history(user,cid),"pending":{k:v for k,v in state.get("pending",{}).items() if k!="handle"}}
 @app.post("/api/chat")
 async def chat(req:Request,a:dict):
+    import re
     user,raw=who(req)
     text=a.get("text","");action=a.get("action")
     if not isinstance(text,str) or len(text)>2500 or (not text.strip() and action!="confirm"):raise HTTPException(422,"Provide a valid message.")
     if action not in (None,"confirm"):raise HTTPException(422,"Invalid action.")
+    cid=a.get("conversation_id")
+    if cid is not None and (not isinstance(cid,str) or not re.fullmatch(r"[A-Za-z0-9_-]{24}",cid)):
+        raise HTTPException(422,"Invalid conversation ID.")
     try:cid,state=create_conversation(user,a.get("conversation_id"))
     except ValueError:raise HTTPException(404,"Conversation not found")
     tid=a.get("turn_id") or ident()
