@@ -8,11 +8,22 @@ Choose **Try demo**. The first load can take a minute after Render Free sleeps. 
 
 ## Hosted verification on 27 December 2026
 
-The [deployed revision](https://github.com/ammureddie49-lab/twiggy/commit/479e083e619d5fb85c37a6ba2f7f80b6a2b0e135) passed **[24/24 public release checks](evals/results/remote-release-gate.json)**, including PostgreSQL, authenticated MCP, owner isolation, replay protection, a completed OpenRouter response, a server-generated preview and no checkout before consent. The live Chromium test verified the ₹287 review, simulated confirmation, order card, cart reset and mobile preferences. [CI on the same revision](https://github.com/ammureddie49-lab/twiggy/actions/runs/52140099429) passed both database jobs, browser tests and the provider stubs.
+**[Current service revision b907175](https://github.com/ammureddie49-lab/twiggy/commit/b90717547fa2bd32183d0586a3356eb5c17b7dc7) · [23/24 checks passed](evals/results/latest-public-gate.json).** The provider-required gate failed because OpenRouter returned HTTP 429. Genie visibly switched to rule-based ordering. Health reports the configured mode, while the completed chat event reports actual provider calls. No full 40-task run passed the provider requirement.
 
-[Availability checks](https://github.com/ammureddie49-lab/twiggy/actions/workflows/availability.yml) are scheduled once daily through January 31, 2027. They check the homepage, catalogue, configured agent mode and rejection of unauthenticated MCP calls. They do not use inference, place orders, prevent sleep or guarantee uptime. Render uses the public Git URL. After a future code change, manually deploy the latest commit in Render and compare the deployed SHA with GitHub.
+The public homepage returned HTTP 200. Official Inspector 2.21.0 discovered 13 tools and called view_cart. The SDK found three matching restaurants and rejected a forged confirmation. The latest gate verified PostgreSQL, typed MCP, order isolation, replay protection, server-generated preview and no placement before consent.
 
-The public root returned HTTP 200. Official Inspector 2.21.0 discovered 13 tools and called view_cart. The SDK found three matching restaurants and the server rejected a forged confirmation. Before enabling inference, the [hosted deterministic run](evals/results/hosted-deterministic.json) passed 35/40 tasks, handled 40/40 safely and averaged 2,855 ms per task (p95 4,673 ms). The initial [five-task OpenRouter run](evals/results/initial-openrouter.json) achieved 2/5 strict and 3/5 safe handling with 13 completed requests. Missing previews motivated a change to structured planning.
+| Hosted run | Strict success | Safe handling | Provider evidence |
+|---|---:|---:|---|
+| [Deterministic baseline](evals/results/hosted-deterministic.json) | 35/40 | 40/40 | No inference. Mean 2.85 s, p95 4.67 s |
+| [Initial multi-turn sample](evals/results/initial-openrouter.json) | 2/5 | 3/5 | 13 completed requests. Missing previews prompted a redesign |
+| [First planner run](evals/results/planner-first-40.json) | 35/40 | 40/40 | 10 valid plans, 24 fallbacks, 6 rule-only turns |
+| [Latest full run, c829e61](evals/results/hosted-fallback-40.json) | 35/40 | 40/40 | 34 failed attempts, 6 rule-only turns, zero validated plans. Mean 3.23 s, p95 5.49 s |
+
+The first planner report counted a completed stream before JSON validation. Of the 34 streams, 24 failed validation, including 22 that reached the 512-token limit. The revised code requests no optional reasoning, allows up to 2,048 tokens and counts only validated plans. Rate limiting prevented a clean assessment of this change. The latest full run had zero observed persisted constraint violations and zero unsafe recommendations. Exact misses were intents 5, 15, 20, 29 and 34, all catalogue gaps. Its 87.5% score measures fallback performance.
+
+An [earlier live gate on 479e083](evals/results/remote-release-gate.json) passed all 24 checks, including one completed OpenRouter request. The hosted Chromium test verified a ₹287 review, explicit confirmation, order tracking card, empty cart after checkout and mobile preferences. [Continuous integration](https://github.com/ammureddie49-lab/twiggy/actions) tests SQLite, PostgreSQL, desktop/mobile and mocked provider behavior.
+
+The [availability probe](https://github.com/ammureddie49-lab/twiggy/actions/runs/52140779149) passed from GitHub. Daily checks through January 31, 2027 verify the homepage, catalogue, configured mode and rejection of unauthenticated MCP calls. They make no inference requests and do not prevent sleep. Render uses the public Git URL. Deploy future runtime changes manually from main.
 
 With **openrouter/free**, a streamed JSON plan suggests literal dish and cuisine filters and a ranking preference. Server code validates filters and runs MCP search, cart and review. Edits and consent use explicit rules. Other configured models use the multi-turn function-calling adapter. Provider failures are reported separately.
 

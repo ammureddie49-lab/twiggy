@@ -7,7 +7,7 @@ This is a runnable local software release, not just a design package. The origin
 | M1 auth/profile/eval token | Implemented and exercised by real HTTP/MCP integration. |
 | M2 commerce/search/ETA/cart/orders/simulator | Implemented with SQLite WAL and PostgreSQL; actual local database integration tested in both modes. |
 | M3 official Streamable HTTP /mcp | Implemented with official Python SDK 1.29.0; local external SDK integration negotiated 2025-11-25; official MCP Inspector CLI 2.21.0 local discovery and view_cart verified; public Inspector discovery and authenticated view_cart passed. |
-| M4 Genie | Real MCP client and multi-turn deterministic orchestration; optional actual model adapter implemented; provider wire-contract tested using explicitly mocked provider. The live OpenRouter planner passed the provider-required release gate. |
+| M4 Genie | Real MCP client and multi-turn deterministic orchestration; optional actual model adapter implemented; provider wire-contract tested using explicitly mocked provider. An earlier live planner gate passed. The latest check returned HTTP 429 and activated the disclosed fallback. |
 | M5 guardrails | Deterministic shared checks and actual adversarial tests: diet/allergen, budget, high-value, ownership, closure, stale/expired/foreign/forged confirmation, concurrency, injection projection. |
 | M6 evaluation | Real 40-intent local deterministic-mode benchmark recorded, independent state checks. See [hosted results](../README.md#hosted-verification-on-27-december-2026) for separate provider coverage. |
 | G1 streaming/tool trace | Implemented via genuine SSE and actual tool calls. API streaming exercised; real Chromium desktop/mobile smoke passed. |
@@ -39,7 +39,7 @@ This is a runnable local software release, not just a design package. The origin
 - The model adapter records actual provider attempts, completed streams, failures and usage reporting; model mode alone is not evidence of genuine model calls.
 - If a model mutates a cart and omits the required review, the server automatically calls preview. The adapter buffers model text until the tool decision is known, and prevents a text-only premature placement claim in the mutation flow. Canonical cart/order/confirmation events remain authoritative. This is not a proof against arbitrary hallucinated prose.
 - `scripts/release_gate.py` independently validates the public endpoint's auth, typed discovery, direct safety traps, preview, placement, isolation, replay and Genie SSE. Optional `--require-llm` insists that actual provider requests completed.
-- See [release playbook](RELEASE_PLAYBOOK.md) for the deployment and demo sequence. The public browser, provider and Inspector checks passed on the planner deployment.
+- See [release playbook](RELEASE_PLAYBOOK.md) for the deployment and demo sequence. See the README for version-specific evidence and the latest provider limitation.
 
 ## Zero-cost deployment follow-up
 
