@@ -1,5 +1,7 @@
 # Submission preflight — 27 December 2026
 
+> Historical pre-deployment checklist. See [current links and live evidence](../README.md#hosted-verification-on-27-december-2026) for the December 27 deployment.
+
 ## Contract audit and evidence
 
 | Requirement | Verified state |

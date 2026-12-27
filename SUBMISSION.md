@@ -1,5 +1,7 @@
 # Submission checklist — deadline 27 December 2026, 11:59 PM IST
 
+> Historical pre-deployment checklist. See [current links and live evidence](README.md#hosted-verification-on-27-december-2026) for the December 27 deployment.
+
 **Do not submit until both actual URLs work and you have reviewed the source.** Links lock on submission. The required service must remain accessible until 31 January. Render Free plus Neon Free is the chosen zero-cost deployment target, with cold starts and third-party quotas; it is not a guarantee of uninterrupted availability.
 
 ## 1. Public GitHub repository

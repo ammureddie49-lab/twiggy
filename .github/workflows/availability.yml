@@ -1,0 +1,43 @@
+name: Twiggy public availability
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 28-31 12 *'
+    - cron: '17 4 * 1 *'
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Check public app, database and MCP authentication through January 31
+        run: |
+          python - <<'PY'
+          import datetime, json, time, urllib.error, urllib.request
+          today = datetime.datetime.now(datetime.timezone.utc).date()
+          if today > datetime.date(2027, 1, 31):
+              print("Judging period ended. Skipping network checks.")
+              raise SystemExit(0)
+          base = "https://twiggy-lfn7.onrender.com"
+          def check():
+              with urllib.request.urlopen(base + "/health", timeout=100) as r:
+                  status = json.load(r)
+                  assert status["status"] == "ok" and status["database"] == "postgresql"
+                  assert status["catalogue_dishes"] == 3000 and status["catalogue_restaurants"] == 120
+                  assert status["agent_mode"] == "llm"
+              with urllib.request.urlopen(base, timeout=20) as r:
+                  assert r.status == 200 and b"twiggy" in r.read().lower()
+              try:
+                  urllib.request.urlopen(urllib.request.Request(base + "/mcp", data=b"{}"), timeout=20)
+              except urllib.error.HTTPError as err:
+                  if err.code != 401:
+                      raise
+              else:
+                  raise RuntimeError("Unauthenticated MCP request unexpectedly accepted")
+          try:
+              check()
+          except (OSError, ValueError):
+              time.sleep(20)
+              check()
+          print("Public app, catalogue, configured agent mode and MCP authentication passed.")
+          PY

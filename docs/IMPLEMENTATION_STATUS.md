@@ -6,10 +6,10 @@ This is a runnable local software release, not just a design package. The origin
 |---|---|
 | M1 auth/profile/eval token | Implemented and exercised by real HTTP/MCP integration. |
 | M2 commerce/search/ETA/cart/orders/simulator | Implemented with SQLite WAL and PostgreSQL; actual local database integration tested in both modes. |
-| M3 official Streamable HTTP /mcp | Implemented with official Python SDK 1.29.0; local external SDK integration negotiated 2025-11-25; official MCP Inspector CLI 2.21.0 local discovery and view_cart verified; production URL still unverified. |
-| M4 Genie | Real MCP client and multi-turn deterministic orchestration; optional actual model adapter implemented; provider wire-contract tested using explicitly mocked provider. Genuine external model run pending credentials. |
+| M3 official Streamable HTTP /mcp | Implemented with official Python SDK 1.29.0; local external SDK integration negotiated 2025-11-25; official MCP Inspector CLI 2.21.0 local discovery and view_cart verified; public Inspector discovery and authenticated view_cart passed. |
+| M4 Genie | Real MCP client and multi-turn deterministic orchestration; optional actual model adapter implemented; provider wire-contract tested using explicitly mocked provider. The live OpenRouter planner passed the provider-required release gate. |
 | M5 guardrails | Deterministic shared checks and actual adversarial tests: diet/allergen, budget, high-value, ownership, closure, stale/expired/foreign/forged confirmation, concurrency, injection projection. |
-| M6 evaluation | Real 40-intent local deterministic-mode benchmark recorded, independent state checks. It is NOT a model-backed competition evaluation; run with actual provider before submitting. |
+| M6 evaluation | Real 40-intent local deterministic-mode benchmark recorded, independent state checks. See [hosted results](../README.md#hosted-verification-on-27-december-2026) for separate provider coverage. |
 | G1 streaming/tool trace | Implemented via genuine SSE and actual tool calls. API streaming exercised; real Chromium desktop/mobile smoke passed. |
 | G2 preference memory | Implemented from own past orders; reorders remain subject to current profile. |
 | G3 live tracking | Implemented and real owner-scoped SSE lifecycle tested. |
@@ -17,7 +17,7 @@ This is a runnable local software release, not just a design package. The origin
 | Bonus speech | Native browser SpeechRecognition/speechSynthesis with text fallback and explicit approval; browser/provider compatibility not verified locally. |
 | Bonus time | UI suggestions change with India time and call actual catalogue discovery. |
 | Bonus weather/group | Not implemented. |
-| Engineering | Dockerfile, compose, Render free blueprint, CI for SQLite/PostgreSQL/browser, docs and tests. Actual public repo and HTTPS deployment remain pending the participant’s accounts. |
+| Engineering | Dockerfile, compose, Render free blueprint, CI for SQLite/PostgreSQL/browser, docs and tests. GitHub and the public Render deployment were verified on December 27. |
 
 ## Actual issues discovered and corrected
 
@@ -28,9 +28,9 @@ This is a runnable local software release, not just a design package. The origin
 
 ## Next release gates
 - Configure actual model provider locally, run all 40 with --require-llm, examine failures and fix honestly.
-- Re-run browser smoke against the actual live URL; verify microphone/speaker where supported.
+- Public browser smoke passed. Microphone and speaker behavior remain unverified.
 - Create new public repository after unlock, using user's authorized GitHub account and permitted dataset redistribution.
-- Deploy Render Free with Neon persistent PostgreSQL per SUBMISSION.md; use actual HTTPS origin, secure cookies, and model secret. Trigger the included manual GitHub Actions workflow to test deployed /api/eval/token, /mcp, actual provider, independent SDK and official Inspector. Local production-origin simulation passed, but live checks are still pending.
+- Deploy Render Free with Neon persistent PostgreSQL per SUBMISSION.md; use actual HTTPS origin, secure cookies, and model secret. Trigger the included manual GitHub Actions workflow to test deployed /api/eval/token, /mcp, actual provider, independent SDK and official Inspector. The equivalent release scripts passed directly against the live URL.
 - Re-run model-backed evaluation against deployed URL and report actual cost/latency, not deterministic/stub values.
 
 ## Release hardening follow-up
@@ -39,13 +39,13 @@ This is a runnable local software release, not just a design package. The origin
 - The model adapter records actual provider attempts, completed streams, failures and usage reporting; model mode alone is not evidence of genuine model calls.
 - If a model mutates a cart and omits the required review, the server automatically calls preview. The adapter buffers model text until the tool decision is known, and prevents a text-only premature placement claim in the mutation flow. Canonical cart/order/confirmation events remain authoritative. This is not a proof against arbitrary hallucinated prose.
 - `scripts/release_gate.py` independently validates the public endpoint's auth, typed discovery, direct safety traps, preview, placement, isolation, replay and Genie SSE. Optional `--require-llm` insists that actual provider requests completed.
-- See [release playbook](RELEASE_PLAYBOOK.md) for the deployment and demo sequence. Public hosting/account, real provider credentials and remote browser/Inspector verification remain necessary.
+- See [release playbook](RELEASE_PLAYBOOK.md) for the deployment and demo sequence. The public browser, provider and Inspector checks passed on the planner deployment.
 
 ## Zero-cost deployment follow-up
 
 - Optional PostgreSQL backend uses psycopg 3 with bound SQL parameters, double-precision timestamps, the same foreign keys/unique indexes and a transaction-scoped global advisory lock for write serialization. SQLite stays the offline/default mode.
 - Search fetches city dishes in bulk, eliminating per-restaurant network round trips. Hosted order simulator advances durable timestamps on track/list/cancel/SSE, including cold-start catch-up.
-- A real PostgreSQL 16.2 server was installed for local testing; both database modes were exercised through real HTTP and official MCP SDK. Render/Neon network behavior is not assumed validated.
+- A real PostgreSQL 16.2 server was installed for local testing; both database modes were exercised through real HTTP and official MCP SDK. The hosted PostgreSQL release gate also passed.
 - Provider rate-limit/unavailability now emits an explicitly labeled deterministic fallback only if no cart mutation occurred; model-backed benchmark still reports provider failures, not fake successes.
 - Expired confirmation IDs, including expired replays, are rejected. Immediate valid replays return the previously created order without creating another.
 - README includes fresh demo/login instructions and an honest AI usage log; SUBMISSION.md contains portal checklist, free-host setup, and draft three-line description.

@@ -10,7 +10,7 @@ flowchart TD
   X[External MCP SDK client] -->|Bearer; Streamable HTTP| M[MCP endpoint /mcp]
   H --> G[Genie orchestration and consent]
   G -->|official SDK HTTP client; per-user token| M
-  G <-->|Optional streamed function calls| L[Configured LLM provider]
+  G <-->|Streamed JSON plan or function calls| L[Configured LLM provider]
   M --> C[Shared commerce service]
   H --> C
   C --> P[Deterministic domain policies]
@@ -22,7 +22,7 @@ flowchart TD
   S[Original dataset] -->|Idempotent seed| D
 ```
 
-Genie really calls /mcp through the official SDK, including in deterministic demo mode. HTTP handlers and MCP use validated_call and the same commerce methods. The provider adapter is optional and genuine OpenAI-compatible streamed function calling when credentials are configured; there is no undisclosed fake model. The provider contract has been exercised using an explicit stub, not a live model. Local deterministic mode is clearly labelled in UI, health and eval report.
+Genie really calls /mcp through the official SDK, including in deterministic demo mode. HTTP handlers and MCP use validated_call and the same commerce methods. The provider adapter is optional and genuine OpenAI-compatible streamed function calling when credentials are configured; there is no undisclosed fake model. The deployed openrouter/free route requests a single streamed JSON plan. Genie accepts a price, ETA or rating preference and checks proposed catalogue filters against literal user text. The server runs MCP calls, computes the quote and owns the review. Explicit cart edits and confirmation follow deterministic routes. Other model IDs retain the multi-turn tool adapter. The live release gate requires a completed provider response as well as a review. Local deterministic mode is clearly labelled in UI, health and eval report.
 
 ## Source modules
 
@@ -90,7 +90,7 @@ The budget challenge and high value stage are server-minted, snapshot-bound and 
 
 ## Runtime and deployment
 
-One web process and one same-origin browser/API/MCP endpoint. Local SQLite uses a periodic simulator. Hosted PostgreSQL advances due orders on track/list/cancel and SSE reads using persisted transition times, so statuses catch up after a free-host cold start without constant database polling. The browser receives updates via authenticated SSE. Reverse proxy must preserve streaming and supply HTTPS in production. Dockerfile/compose can mount a local persistent volume; free Render hosting uses Neon PostgreSQL and the Render-provided public origin. The free service can sleep and has provider quotas. No public environment or repo has been created/verified by this release. The installed SDK negotiated 2025-11-25 Streamable HTTP in testing; official MCP Inspector CLI 2.21.0 also connected and called a tool locally. Public remote connectivity remains to be tested.
+One web process and one same-origin browser/API/MCP endpoint. Local SQLite uses a periodic simulator. Hosted PostgreSQL advances due orders on track/list/cancel and SSE reads using persisted transition times, so statuses catch up after a free-host cold start without constant database polling. The browser receives updates via authenticated SSE. Reverse proxy must preserve streaming and supply HTTPS in production. Dockerfile/compose can mount a local persistent volume; free Render hosting uses Neon PostgreSQL and the Render-provided public origin. The free service can sleep and has provider quotas. The public service runs on Render Free in Singapore with direct SSL connections to Neon Free in Singapore. The installed SDK negotiated 2025-11-25 Streamable HTTP in testing; official MCP Inspector CLI 2.21.0 also connected and called a tool locally. The public Inspector test also discovered all 13 tools and invoked view_cart.
 
 ## Security limitations and deliberate tradeoffs
 
@@ -99,4 +99,4 @@ One web process and one same-origin browser/API/MCP endpoint. Local SQLite uses 
 - No raw descriptions or human approval authority in model tool data.
 - Normal auth uses HttpOnly SameSite cookie; eval tokens are short-lived hashed server-side and used as bearer. In local demo the browser keeps only its own temporary eval token in sessionStorage.
 - Local limits are single-process, not distributed. Deployment requires TLS and secure cookie configuration.
-- Actual provider cost/quality and remote public client compatibility still require credentials and a reachable deployment.
+- See [hosted evidence](README.md#hosted-verification-on-27-december-2026) for measured provider coverage and client results. A successful health check alone does not establish provider availability.

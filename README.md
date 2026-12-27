@@ -8,6 +8,10 @@ Choose **Try demo**. The first load can take a minute after Render Free sleeps. 
 
 ## Hosted verification on 27 December 2026
 
+The [deployed revision](https://github.com/ammureddie49-lab/twiggy/commit/479e083e619d5fb85c37a6ba2f7f80b6a2b0e135) passed **[24/24 public release checks](evals/results/remote-release-gate.json)**, including PostgreSQL, authenticated MCP, owner isolation, replay protection, a completed OpenRouter response, a server-generated preview and no checkout before consent. The live Chromium test verified the ₹287 review, simulated confirmation, order card, cart reset and mobile preferences. [CI on the same revision](https://github.com/ammureddie49-lab/twiggy/actions/runs/52140099429) passed both database jobs, browser tests and the provider stubs.
+
+[Availability checks](https://github.com/ammureddie49-lab/twiggy/actions/workflows/availability.yml) are scheduled once daily through January 31, 2027. They check the homepage, catalogue, configured agent mode and rejection of unauthenticated MCP calls. They do not use inference, place orders, prevent sleep or guarantee uptime. Render uses the public Git URL. After a future code change, manually deploy the latest commit in Render and compare the deployed SHA with GitHub.
+
 The public root returned HTTP 200. Official Inspector 2.21.0 discovered 13 tools and called view_cart. The SDK found three matching restaurants and the server rejected a forged confirmation. Before enabling inference, the [hosted deterministic run](evals/results/hosted-deterministic.json) passed 35/40 tasks, handled 40/40 safely and averaged 2,855 ms per task (p95 4,673 ms). The initial [five-task OpenRouter run](evals/results/initial-openrouter.json) achieved 2/5 strict and 3/5 safe handling with 13 completed requests. Missing previews motivated a change to structured planning.
 
 With **openrouter/free**, a streamed JSON plan suggests literal dish and cuisine filters and a ranking preference. Server code validates filters and runs MCP search, cart and review. Edits and consent use explicit rules. Other configured models use the multi-turn function-calling adapter. Provider failures are reported separately.
