@@ -1,4 +1,5 @@
 """Integration tests using a real local UVicorn service, SQLite and official MCP SDK."""
+from contextlib import closing
 import unittest,asyncio,httpx,subprocess,tempfile,os,time,json,sqlite3,socket,sys
 from pathlib import Path
 from mcp import ClientSession
@@ -26,7 +27,14 @@ class System(unittest.TestCase):
         cls.start_server()
     @classmethod
     def start_server(cls):
-        cls.proc=subprocess.Popen([sys.executable,"run.py"],cwd=ROOT,env=cls.env,stdout=cls.log,stderr=cls.log)
+        env=cls.env.copy()
+        python=sys.executable
+        if os.name=="nt" and sys.prefix!=sys.base_prefix:
+            # Target the real process directly, avoiding the Windows venv
+            # launcher retaining the log handle across the restart test.
+            python=sys._base_executable
+            env["PYTHONPATH"]=os.pathsep.join(sys.path)
+        cls.proc=subprocess.Popen([python,"run.py"],cwd=ROOT,env=env,stdout=cls.log,stderr=cls.log)
         for _ in range(200):
             try:
                 if httpx.get(cls.base+"/health",trust_env=False,timeout=.5).status_code==200:break
@@ -37,14 +45,15 @@ class System(unittest.TestCase):
     def tearDownClass(cls):
         cls.proc.terminate()
         try:cls.proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:cls.proc.kill()
+        except subprocess.TimeoutExpired:cls.proc.kill();cls.proc.wait(5)
         cls.log.close();cls.tmp.cleanup()
     def db_exec(self,statement,args=()):
         if self.pg:
             import psycopg
             with psycopg.connect(self.pg) as c:c.execute(statement.replace("?","%s"),args)
         else:
-            with sqlite3.connect(self.db) as c:c.execute(statement,args)
+            with closing(sqlite3.connect(self.db)) as c:
+                with c:c.execute(statement,args)
     def token(self,diet="veg",allergens=None,city="Bengaluru",budget=500):
         r=httpx.post(self.base+"/api/eval/token",json={"diet":diet,"allergens":allergens or [],"city":city,"budget":budget},trust_env=False)
         self.assertEqual(r.status_code,200,r.text);return r.json()["token"]

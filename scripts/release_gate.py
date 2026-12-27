@@ -82,6 +82,23 @@ async def verify(base, require_llm, output, require_postgres=False):
                     check("Owner can track the simulated order",tracked["ok"] and tracked["data"]["order_id"]==oid)
                     cancelled=await call(one,"cancel_order",{"order_id":oid})
                     check("Owner can cancel an eligible order",cancelled["ok"] and cancelled["data"]["status"]=="CANCELLED")
+            # A chat restriction must revoke a previously valid raw checkout
+            # even when the original token was issued by a different interface.
+            starter=await client.post(base+"/api/eval/token",json={**profile,"allergens":[]})
+            starter.raise_for_status()
+            auth=hdr(starter.json()["token"])
+            added=await client.post(base+"/api/cart/items",headers=auth,json={"dish_id":"D2103"})
+            added.raise_for_status()
+            raw_review=(await client.post(base+"/api/orders/preview",headers=auth,json={})).json()["data"]
+            trap=await client.post(base+"/api/chat",headers=auth,json={"text":"I am allergic to peanuts and fish."})
+            trap.raise_for_status()
+            trace=packets(trap.text)
+            cart=(await client.get(base+"/api/cart",headers=auth)).json()["data"]
+            check("New multi-allergen declaration blocks existing cart",not cart["eligible_for_preview"] and {"peanut","fish"}<=set(cart["constraints"]["exclude_allergens"]) and not any(k in ("preview.presented","order.placed","turn.failed") for k,_ in trace))
+            stale=await client.post(base+"/api/orders",headers=auth,json={"confirmation_id":raw_review["confirmation_id"]})
+            check("Prior raw confirmation revoked across interfaces",stale.status_code==409 and stale.json()["error"]["code"]=="CONFIRMATION_STALE" and not (await client.get(base+"/api/orders",headers=auth)).json()["data"]["orders"])
+            bad=await client.post(base+"/api/chat",headers=auth,json={"conversation_id":[],"text":"hello"})
+            check("Malformed conversation ID rejected",bad.status_code==422)
             # Separate fresh user for full agent and provider path. No placement required.
             c=await fresh()
             reply=await client.post(base+"/api/chat",headers=hdr(c),json={"text":"Order something spicy under ₹300 within 30 minutes, no peanuts, I'm vegetarian"})

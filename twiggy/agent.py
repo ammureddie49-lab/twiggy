@@ -52,7 +52,7 @@ def parse(text):
     qty_text=re.sub(r"\b(?:under|below|within|budget|limit|maximum|max|minutes?|mins?|rs|inr)\s+\d+\b"," ",t)
     if not m:m=re.search(r"\b"+amount+r"\s+(?:(?!min|hour|rupee)[a-z]+\s+){0,2}?"+foods+r"\b",qty_text)
     explicit=bool(m)
-    if m:q=min(50,max(1,numberword(m.group(1))))
+    if m:q=numberword(m.group(1))
     query=None;cuisine=None;restname=None
     # Match real category and dish names, including common shortened biryani and plural variants.
     for s in BASE_NAMES:
@@ -72,7 +72,10 @@ def parse(text):
         if norm(r["name"]) in t:restname=r["name"];break
     if not restname:
         m=re.search(r"\bfrom\s+([^,?.!]+)",text,re.I)
-        if m and re.search(r"\d",m.group(1)):restname=m.group(1).strip()
+        if m:
+            name=re.split(r"\s+(?:under|within|below|without|for|please|in \d+)\b",m[1],maxsplit=1,flags=re.I)[0].strip()
+            if norm(name) not in {"my last order","my previous order","the same restaurant","same restaurant","here"}:
+                restname=name[:100]
     return {"constraints":co,"explicit_quantity":explicit,"quantity":q,"query":query,"cuisine":cuisine,"restaurant_name":restname,"text":t}
 def merge_preferences(old,new):
     old=dict(old)
@@ -190,7 +193,7 @@ class Genie:
         if pending and not action and re.fullmatch(r"(?:what(?: is| s) (?:the |my )?(?:total|price|eta|delivery fee|delivery time|order total)|how much(?: is (?:it|the total))?|how long(?: will it take)?|show (?:my )?cart|what s in my cart)",t):
             cart=(await self.invoke("view_cart",{}))["data"]
             from datetime import datetime
-            if pending.get("quote") and pending["revision"]==cart["revision"] and pending["quote"]["cart_id"]==cart["cart_id"] and datetime.fromisoformat(pending["expires_at"]).timestamp()>time.time():
+            if pending.get("quote") and (pending["kind"]=="BUDGET" or cart["eligible_for_preview"]) and pending["revision"]==cart["revision"] and pending["quote"]["cart_id"]==cart["cart_id"] and datetime.fromisoformat(pending["expires_at"]).timestamp()>time.time():
                 q=pending["quote"]
                 await self.say(f"Review total ₹{q['total']:g}, including ₹{q['delivery_fee']:g} delivery. Estimated arrival {q['eta_minutes']} minutes. Approval is still required.")
                 data={"quote":q,"ref":pending["ref"],"expires_at":pending["expires_at"]}
@@ -211,7 +214,7 @@ class Genie:
         self.state["constraints"]=ctx
         safety={k:v for k,v in ctx.items() if k in ("diet","exclude_allergens","max_total","max_eta_minutes")}
         cart=None
-        if changes and safety:
+        if safety and (changes or t in ("review cart","checkout","place my order","order it","preview order")):
             cart=bind_chat_constraints(self.user,safety,new_budget)
             if cart["items"]:await self.emit("cart.updated",cart)
         save_state(self.user,self.cid,self.state)
@@ -230,6 +233,8 @@ class Genie:
             await self.say("Your existing cart conflicts with the updated limits. Checkout is blocked. Remove or replace the conflicting item and review again.");return
         if new_budget and not any(it[k] for k in ("query","restaurant_name","cuisine")) and not re.search(r"\b(order|add|find|get|suggest)\b",t):
             await self.say(f"Budget updated. The effective limit is ₹{min(ctx['max_total'],public_profile(self.user)['budget']):g}. Please review before ordering.");return
+        if not 1<=it["quantity"]<=50:
+            await self.say("Please choose a quantity between 1 and 50 per dish.");return
         if re.search(r"\b(?:and|aur|plus)\s+(?:\d+|two|three|four|five|one)\s+(?!min|rupees)",t) and it["explicit_quantity"]:
             await self.say("Please add one dish at a time so I can check the quantities and total.");return
         if changes.get("exclude_allergens") and not re.search(r"\b(order|want|meal|dinner|lunch|food|add|show|find|recommend|suggest|get|spicy|breakfast|snack)\b",t):
@@ -263,7 +268,8 @@ class Genie:
             await self.emit("preview.presented",{"ref":ref,"quote":d["quote"],"expires_at":d["expires_at"]})
             await self.say(f"Your total is ₹{d['quote']['total']:g}, including delivery, with an estimated {d['quote']['eta_minutes']} minutes. Shall I place this simulated order?")
     async def preview(self):
-        await self.present(await self.invoke("preview_order",{}))
+        co={k:v for k,v in self.state.get("constraints",{}).items() if v is not None}
+        await self.present(await self.invoke("preview_order",{"constraints":co}))
     async def handle_mutation(self,res):
         if not res.get("ok"):await self.say(res["error"]["message"]);return
         if res["data"]["status"]=="BUDGET_OVERRIDE_REQUIRED":await self.present(res);return
@@ -361,9 +367,12 @@ class Genie:
             if qty==1 and m.group(1).upper() in self.state.get("last_candidates",[]):qty=self.state.get("last_requested_qty",1)
             cc=self.state.get("constraints",{});cc={k:v for k,v in cc.items() if v is not None}
             await self.handle_mutation(await self.invoke("add_to_cart",{"dish_id":m.group(1).upper(),"quantity":qty,"constraints":cc}));return
+        if not any(it[k] for k in ("query","restaurant_name","cuisine")):
+            named=re.match(r"^(?:please )?(?:order|add|get me|i want|bring me) (?:a |an |some )?(.+?)(?: under | within | below | without | please|$)",t)
+            if named and not re.search(r"\b(something|anything|whatever|meal|dinner|lunch|food|breakfast|snack|spicy|veg|vegetarian|jain|light|healthy|same restaurant)\b",named[1]):
+                await self.say("I couldn't identify that dish. Can you give the exact menu name or choose a restaurant?");return
         if t in ("something nice","something good","food","hungry","hi","hello","hey") or not ("same restaurant" in t or co or it["query"] or it["cuisine"] or it["restaurant_name"] or re.search(r"\b(lunch|dinner|breakfast|snack|meal|food)\b",t)):
             await self.say("What are you in the mood for — a cuisine, a spicy meal, or something light?");return
-        if it["restaurant_name"] and "same restaurant" not in t:self.state["restaurant_name"]=it["restaurant_name"]
         self.state["last_requested_qty"]=qty
         a={**co,"quantity":qty,"limit":15}
         for k in ("query","cuisine","restaurant_name"):

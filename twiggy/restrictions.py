@@ -50,7 +50,14 @@ def exclusions(text):
                 if re.match(r"^(?:i |im |please |order |add |get |show |find |suggest |under |within |for |in |make |send |deliver |\d)",phrase):
                     active=False
                 else:add(phrase)
+    # A trailing symptom can govern a whole list ("milk and eggs make me sick").
+    for m in re.finditer(r"(?:^|[.;!?])\s*([^.;!?]+?)\s+(?:make(?:s)? me (?:sick|ill)|give(?:s)? me hives|se allergy)",raw):
+        for x in re.split(r"[,/&+]|\b(?:and|or|nor|aur|ya)\b",m[1]):
+            item=re.sub(r"^(?:mujhe |i am |i m )","",norm(x))
+            if item:add(item)
     t=norm(text)
+    if re.search(r"\b(?:celiac|coeliac|lactose intolerance|lactose intolerant)\b",t):
+        found.add("gluten" if "celiac" in t or "coeliac" in t else "dairy")
     for term in TERMS:
         if re.search(r"\b"+re.escape(term)+r"\s+"+TAIL+r"\b",t):
             found.update(allergens([term]))
