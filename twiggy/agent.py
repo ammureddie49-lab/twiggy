@@ -338,7 +338,10 @@ class Genie:
                 body={"model":LLM_MODEL,"messages":msgs,"tools":tools,"stream":True,"stream_options":{"include_usage":True}}
                 if planning:
                     body.pop("tools")
-                    body.update(response_format={"type":"json_object"},max_tokens=512)
+                    # Some routed models consume the output budget on reasoning
+                    # before producing the short JSON object.
+                    body.update(response_format={"type":"json_object"},max_tokens=2048,
+                                reasoning={"effort":"none"},temperature=0)
                 async with httpx.AsyncClient(timeout=45,trust_env=os.getenv("LLM_TRUST_ENV","0")=="1") as client:
                     async with client.stream("POST",LLM_BASE+"/chat/completions",headers={"Authorization":"Bearer "+LLM_KEY,"Content-Type":"application/json"},json=body) as response:
                         response.raise_for_status()
@@ -361,13 +364,18 @@ class Genie:
                                     x=chunks.setdefault(tc["index"],{"id":"","type":"function","function":{"name":"","arguments":""}})
                                     x["id"]+=tc.get("id","") or "";f=tc.get("function",{});x["function"]["name"]+=f.get("name","") or "";x["function"]["arguments"]+=f.get("arguments","") or ""
                 if not received:raise RuntimeError("Empty provider stream")
+                if planning:
+                    payload=content.strip()
+                    fenced=re.fullmatch(r"```(?:json)?\s*(.*?)\s*```",payload,re.I|re.S)
+                    plan=json.loads(fenced.group(1) if fenced else payload)
+                    if not isinstance(plan,dict):
+                        raise ValueError("Invalid catalogue plan")
+                    plan["rank"]=str(plan.get("rank","")).strip().lower()
+                    if plan["rank"] not in ("price","eta","rating"):
+                        raise ValueError("Missing or invalid ranking")
                 self.provider["completed"]+=1
                 self.usage["available"]=self.provider["usage_reports"]==self.provider["completed"]
-                if planning:
-                    plan=json.loads(content)
-                    if not isinstance(plan,dict) or plan.get("rank") not in ("price","eta","rating"):
-                        raise ValueError("Invalid catalogue plan")
-                    break
+                if planning:break
                 if not chunks:
                     # Model prose is buffered until the tool decision is known; actual review
                     # and placement claims can only originate from canonical server events.

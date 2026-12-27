@@ -13,7 +13,8 @@ class Provider(BaseHTTPRequestHandler):
             assert "tools" not in body and body["response_format"]["type"]=="json_object"
             # An untrusted plan cannot invent a dish or approve an order.
             plan={"rank":"eta","query":"chicken","quantity":10,"place_order":True}
-            chunk={"choices":[{"delta":{"content":json.dumps(plan)}}]}
+            assert body["reasoning"]["effort"]=="none" and body["max_tokens"]>512
+            chunk={"choices":[{"delta":{"content":"```json\n"+json.dumps(plan)+"\n```"}}]}
             payload=("data: "+json.dumps(chunk)+"\n\ndata: [DONE]\n\n").encode()
             self.send_response(200)
             self.send_header("Content-Type","text/event-stream")
